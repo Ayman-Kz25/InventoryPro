@@ -9,6 +9,8 @@ import {
 import { Search } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
+import { useInventory } from "../context/InventoryContext";
+
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import AddProductModal, {
@@ -19,77 +21,12 @@ import ProductStats from "../components/products/ProductStats";
 import ProductSearch from "../components/products/ProductSearch";
 import ProductListItem from "../components/products/ProductListItem";
 
-import type { Product } from "../types/product";
-
 export default function ProductsScreen() {
   const { width } = useWindowDimensions();
   const [isWide, setIsWide] = useState(false);
   const { colors } = useAppTheme();
 
-  const [products, setProducts] = useState<Product[]>([
-    {
-      id: 1,
-      name: "Cotton Baby Suit",
-      category: "Newborn",
-      price: 1800,
-      variants: [
-        {
-          id: 101,
-          size: "0-3 Months",
-          color: "White",
-          quantity: 24,
-        },
-        {
-          id: 102,
-          size: "0-3 Months",
-          color: "Pink",
-          quantity: 8,
-        },
-      ],
-    },
-    {
-      id: 2,
-      name: "Boys Denim Jeans",
-      category: "Boys",
-      price: 3200,
-      variants: [
-        {
-          id: 201,
-          size: "12 Years",
-          color: "Blue",
-          quantity: 12,
-        },
-      ],
-    },
-    {
-      id: 3,
-      name: "Girls Casual Top",
-      category: "Girls",
-      price: 2200,
-      variants: [
-        {
-          id: 301,
-          size: "10 Years",
-          color: "Pink",
-          quantity: 8,
-        },
-      ],
-    },
-    {
-      id: 4,
-      name: "Kids Cotton T-Shirt",
-      category: "Girls",
-      price: 1200,
-      variants: [
-        {
-          id: 401,
-          size: "6 Years",
-          color: "Yellow",
-          quantity: 3,
-        },
-      ],
-    },
-  ]);
+  const { products, addProduct } = useInventory();
 
   const [search, setSearch] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
@@ -132,22 +69,7 @@ export default function ProductsScreen() {
   }).length;
 
   function handleAddProduct(draft: ProductDraft) {
-    const newProduct: Product = {
-      id: Date.now(),
-      name: draft.name,
-      category: draft.category,
-      price: draft.price,
-      variants: [
-        {
-          id: Date.now() + 1,
-          size: draft.size,
-          color: draft.color,
-          quantity: draft.quantity,
-        },
-      ],
-    };
-
-    setProducts((previous) => [...previous, newProduct]);
+    addProduct(draft);
     setShowAddModal(false);
   }
 

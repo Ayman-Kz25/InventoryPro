@@ -10,19 +10,37 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { X, PackagePlus, Shirt, AlertTriangle } from "lucide-react-native";
+import {
+  X,
+  PackagePlus,
+  Shirt,
+  AlertTriangle,
+  Plus,
+  Trash2,
+} from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
 
 export type ProductCategory = "Newborn" | "Boys" | "Girls";
 
+export type ProductVariantDraft = {
+  size: string;
+  color: string;
+  quantity: number;
+};
+
 export type ProductDraft = {
   name: string;
   category: ProductCategory;
+  price: number;
+  variants: ProductVariantDraft[];
+};
+
+type VariantForm = {
+  id: number;
   size: string;
   color: string;
-  price: number;
-  quantity: number;
+  quantity: string;
 };
 
 type AddProductModalProps = {
@@ -48,6 +66,15 @@ const SWATCHES: Record<string, string> = {
   beige: "#E5D3B3",
 };
 
+function createVariant(): VariantForm {
+  return {
+    id: Date.now() + Math.floor(Math.random() * 100000),
+    size: "",
+    color: "",
+    quantity: "",
+  };
+}
+
 export default function AddProductModal({
   visible,
   onClose,
@@ -57,20 +84,18 @@ export default function AddProductModal({
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState<ProductCategory>("Newborn");
-  const [size, setSize] = useState("");
-  const [color, setColor] = useState("");
   const [price, setPrice] = useState("");
-  const [quantity, setQuantity] = useState("");
+  const [variants, setVariants] = useState<VariantForm[]>([
+    { id: 1, size: "", color: "", quantity: "" },
+  ]);
   const [error, setError] = useState("");
   const [focused, setFocused] = useState<string | null>(null);
 
   const resetForm = useCallback(() => {
     setName("");
     setCategory("Newborn");
-    setSize("");
-    setColor("");
     setPrice("");
-    setQuantity("");
+    setVariants([{ id: 1, size: "", color: "", quantity: "" }]);
     setError("");
     setFocused(null);
   }, []);
@@ -81,38 +106,80 @@ export default function AddProductModal({
     }
   }, [visible, resetForm]);
 
+  function updateVariant(
+    id: number,
+    field: keyof Omit<VariantForm, "id">,
+    value: string,
+  ) {
+    setVariants((previous) =>
+      previous.map((variant) =>
+        variant.id === id ? { ...variant, [field]: value } : variant,
+      ),
+    );
+    setError("");
+  }
+
+  function addVariant() {
+    setVariants((previous) => [...previous, createVariant()]);
+    setError("");
+  }
+
+  function removeVariant(id: number) {
+    if (variants.length === 1) {
+      setError("A product must have at least one size and color variant.");
+      return;
+    }
+
+    setVariants((previous) => previous.filter((variant) => variant.id !== id));
+    setError("");
+  }
+
   function handleSave() {
-    if (
-      !name.trim() ||
-      !size.trim() ||
-      !color.trim() ||
-      !price.trim() ||
-      !quantity.trim()
-    ) {
-      setError("Please complete all fields before saving.");
+    if (!name.trim() || !price.trim()) {
+      setError("Please complete the product name and selling price.");
       return;
     }
 
     const numericPrice = Number(price);
-    const numericQuantity = Number(quantity);
 
     if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
       setError("Enter a valid selling price greater than zero.");
       return;
     }
 
-    if (!Number.isInteger(numericQuantity) || numericQuantity < 0) {
-      setError("Quantity must be a whole number of zero or more.");
-      return;
+    for (let index = 0; index < variants.length; index++) {
+      const variant = variants[index];
+
+      if (
+        !variant.size.trim() ||
+        !variant.color.trim() ||
+        !variant.quantity.trim()
+      ) {
+        setError(
+          `Please complete the size, color and quantity for variant ${index + 1}.`,
+        );
+        return;
+      }
+
+      const numericQuantity = Number(variant.quantity);
+
+      if (!Number.isInteger(numericQuantity) || numericQuantity < 0) {
+        setError(
+          `Quantity for variant ${index + 1} must be a whole number of zero or more.`,
+        );
+        return;
+      }
     }
 
     onSave({
       name: name.trim(),
       category,
-      size: size.trim(),
-      color: color.trim(),
       price: numericPrice,
-      quantity: numericQuantity,
+      variants: variants.map((variant) => ({
+        size: variant.size.trim(),
+        color: variant.color.trim(),
+        quantity: Number(variant.quantity),
+      })),
     });
 
     resetForm();
@@ -129,13 +196,17 @@ export default function AddProductModal({
     }
   }
 
-  const swatch = SWATCHES[color.trim().toLowerCase()];
   const previewTone = categoryTone(category);
 
   const previewPrice =
     Number.isFinite(Number(price)) && Number(price) > 0
       ? `Rs. ${Number(price).toLocaleString("en-PK")}`
       : "Rs. 0";
+
+  const totalQuantity = variants.reduce(
+    (total, variant) => total + (Number(variant.quantity) || 0),
+    0,
+  );
 
   const styles = StyleSheet.create({
     backdrop: {
@@ -437,6 +508,88 @@ export default function AddProductModal({
       fontSize: 14,
       fontWeight: "800",
     },
+    variantHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 4,
+    },
+    variantCount: {
+      color: colors.textMuted,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    variantCard: {
+      padding: 16,
+      marginTop: 14,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+    },
+    variantCardTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 2,
+    },
+    variantTitle: {
+      color: colors.text,
+      fontSize: 14,
+      fontWeight: "800",
+    },
+    removeVariantButton: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.dangerBackground,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    variantFields: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    variantField: {
+      flex: 1,
+      minWidth: 0,
+    },
+    addVariantButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      marginTop: 14,
+      paddingVertical: 13,
+      borderRadius: 999,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      borderStyle: "dashed",
+    },
+    addVariantText: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: "800",
+    },
+    stockSummary: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 16,
+      padding: 14,
+      borderRadius: 16,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    stockSummaryLabel: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      fontWeight: "700",
+    },
+    stockSummaryValue: {
+      color: colors.primary,
+      fontSize: 18,
+      fontWeight: "800",
+    },
   });
 
   const wrapStyle = (key: string) => [
@@ -563,91 +716,148 @@ export default function AddProductModal({
                     })}
                   </View>
                 </View>
-
-                <View style={styles.row}>
-                  <View style={styles.field}>
-                    <Text style={styles.fieldLabel}>Size / Age</Text>
-                    <View style={wrapStyle("size")}>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="e.g. 8 Years"
-                        placeholderTextColor={colors.textMuted}
-                        selectionColor={colors.primary}
-                        value={size}
-                        onChangeText={setSize}
-                        onFocus={() => setFocused("size")}
-                        onBlur={() => setFocused(null)}
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.fieldLabel}>Color</Text>
-                    <View style={wrapStyle("color")}>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="e.g. Blue"
-                        placeholderTextColor={colors.textMuted}
-                        selectionColor={colors.primary}
-                        value={color}
-                        onChangeText={setColor}
-                        onFocus={() => setFocused("color")}
-                        onBlur={() => setFocused(null)}
-                        autoCapitalize="words"
-                      />
-
-                      {swatch && (
-                        <View
-                          style={[
-                            styles.inputSwatch,
-                            { backgroundColor: swatch },
-                          ]}
-                        />
-                      )}
-                    </View>
-                  </View>
-                </View>
               </View>
 
               <View style={styles.divider} />
 
               <Text style={styles.sectionLabel}>Pricing & stock</Text>
 
-              <View style={styles.row}>
-                <View style={styles.field}>
-                  <Text style={styles.fieldLabel}>Selling price (Rs.)</Text>
-                  <View style={wrapStyle("price")}>
-                    <Text style={styles.inputPrefix}>Rs.</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="e.g. 2500"
-                      placeholderTextColor={colors.textMuted}
-                      selectionColor={colors.primary}
-                      value={price}
-                      onChangeText={setPrice}
-                      onFocus={() => setFocused("price")}
-                      onBlur={() => setFocused(null)}
-                      keyboardType="decimal-pad"
-                    />
-                  </View>
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Selling price (Rs.)</Text>
+                <View style={wrapStyle("price")}>
+                  <Text style={styles.inputPrefix}>Rs.</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. 2500"
+                    placeholderTextColor={colors.textMuted}
+                    selectionColor={colors.primary}
+                    value={price}
+                    onChangeText={setPrice}
+                    onFocus={() => setFocused("price")}
+                    onBlur={() => setFocused(null)}
+                    keyboardType="decimal-pad"
+                  />
                 </View>
+              </View>
 
-                <View style={styles.field}>
-                  <Text style={styles.fieldLabel}>Opening quantity</Text>
-                  <View style={wrapStyle("quantity")}>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="e.g. 20"
-                      placeholderTextColor={colors.textMuted}
-                      selectionColor={colors.primary}
-                      value={quantity}
-                      onChangeText={setQuantity}
-                      onFocus={() => setFocused("quantity")}
-                      onBlur={() => setFocused(null)}
-                      keyboardType="number-pad"
-                    />
+              <View style={styles.divider} />
+
+              <View style={styles.variantHeader}>
+                <Text style={styles.sectionLabel}>Size & color variants</Text>
+                <Text style={styles.variantCount}>
+                  {variants.length}{" "}
+                  {variants.length === 1 ? "variant" : "variants"}
+                </Text>
+              </View>
+
+              {variants.map((variant, index) => {
+                const swatch = SWATCHES[variant.color.trim().toLowerCase()];
+
+                return (
+                  <View key={variant.id} style={styles.variantCard}>
+                    <View style={styles.variantCardTop}>
+                      <Text style={styles.variantTitle}>
+                        Variant {index + 1}
+                      </Text>
+
+                      {variants.length > 1 && (
+                        <Pressable
+                          onPress={() => removeVariant(variant.id)}
+                          style={styles.removeVariantButton}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove variant ${index + 1}`}
+                        >
+                          <Trash2 size={15} color={colors.danger} />
+                        </Pressable>
+                      )}
+                    </View>
+
+                    <View style={styles.variantFields}>
+                      <View style={styles.variantField}>
+                        <Text style={styles.fieldLabel}>Size / Age</Text>
+                        <View style={wrapStyle(`size-${variant.id}`)}>
+                          <TextInput
+                            style={styles.input}
+                            placeholder="e.g. 8 Years"
+                            placeholderTextColor={colors.textMuted}
+                            selectionColor={colors.primary}
+                            value={variant.size}
+                            onChangeText={(value) =>
+                              updateVariant(variant.id, "size", value)
+                            }
+                            onFocus={() => setFocused(`size-${variant.id}`)}
+                            onBlur={() => setFocused(null)}
+                          />
+                        </View>
+                      </View>
+
+                      <View style={styles.variantField}>
+                        <Text style={styles.fieldLabel}>Color</Text>
+                        <View style={wrapStyle(`color-${variant.id}`)}>
+                          <TextInput
+                            style={styles.input}
+                            placeholder="e.g. Blue"
+                            placeholderTextColor={colors.textMuted}
+                            selectionColor={colors.primary}
+                            value={variant.color}
+                            onChangeText={(value) =>
+                              updateVariant(variant.id, "color", value)
+                            }
+                            onFocus={() => setFocused(`color-${variant.id}`)}
+                            onBlur={() => setFocused(null)}
+                            autoCapitalize="words"
+                          />
+
+                          {swatch && (
+                            <View
+                              style={[
+                                styles.inputSwatch,
+                                { backgroundColor: swatch },
+                              ]}
+                            />
+                          )}
+                        </View>
+                      </View>
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.fieldLabel}>Opening quantity</Text>
+                      <View style={wrapStyle(`quantity-${variant.id}`)}>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="e.g. 20"
+                          placeholderTextColor={colors.textMuted}
+                          selectionColor={colors.primary}
+                          value={variant.quantity}
+                          onChangeText={(value) =>
+                            updateVariant(variant.id, "quantity", value)
+                          }
+                          onFocus={() => setFocused(`quantity-${variant.id}`)}
+                          onBlur={() => setFocused(null)}
+                          keyboardType="number-pad"
+                        />
+                      </View>
+                    </View>
                   </View>
-                </View>
+                );
+              })}
+
+              <Pressable
+                onPress={addVariant}
+                style={styles.addVariantButton}
+                accessibilityRole="button"
+              >
+                <Plus size={17} color={colors.primary} />
+                <Text style={styles.addVariantText}>Add another variant</Text>
+              </Pressable>
+
+              <View style={styles.stockSummary}>
+                <Text style={styles.stockSummaryLabel}>
+                  Total opening stock
+                </Text>
+                <Text style={styles.stockSummaryValue}>
+                  {totalQuantity.toLocaleString("en-PK")} units
+                </Text>
               </View>
 
               <View style={styles.divider} />
@@ -672,8 +882,8 @@ export default function AddProductModal({
                   </Text>
 
                   <Text style={styles.previewMeta} numberOfLines={1}>
-                    {category} {"  ·  "} Size {size.trim() || "-"} {"  ·  "}
-                    {color.trim() || "Color"}
+                    {category} {"  ·  "} {variants.length}{" "}
+                    {variants.length === 1 ? "variant" : "variants"}
                   </Text>
                 </View>
 

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -20,15 +21,9 @@ import {
 } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
+import { useInventory } from "../context/InventoryContext";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
-
-const lowStockItems = [
-  { name: "Cotton Baby Suit", category: "Newborn", quantity: 3 },
-  { name: "Boys Denim Jeans", category: "Boys", quantity: 2 },
-  { name: "Girls Casual Top", category: "Girls", quantity: 4 },
-  { name: "Kids T-Shirt", category: "Boys", quantity: 1 },
-];
 
 const recentSales = [
   {
@@ -51,21 +46,67 @@ const recentSales = [
   },
 ];
 
-// Visual only: stock is drawn as a row of buttons, one per unit left
 const STOCK_PIPS = 5;
+const LOW_STOCK_THRESHOLD = 5;
 
 export default function DashboardScreen() {
   const { width } = useWindowDimensions();
   const [isWide, setIsWide] = useState(false);
   const router = useRouter();
   const { colors } = useAppTheme();
+  const { products } = useInventory();
 
   useEffect(() => {
     setIsWide(width >= 900);
   }, [width]);
 
-  // Each age range keeps one tone across the whole app
-  function categoryTone(category) {
+  // Calculate inventory figures from shared product data.
+  const totalProducts = products.length;
+
+  const totalUnits = products.reduce((total, product) => {
+    return (
+      total +
+      product.variants.reduce(
+        (variantTotal, variant) => variantTotal + variant.quantity,
+        0
+      )
+    );
+  }, 0);
+
+  // This uses selling prices because purchase prices are not added yet.
+  const stockValue = products.reduce((total, product) => {
+    const productUnits = product.variants.reduce(
+      (variantTotal, variant) => variantTotal + variant.quantity,
+      0
+    );
+
+    return total + product.price * productUnits;
+  }, 0);
+
+  const formattedStockValue = `Rs. ${stockValue.toLocaleString("en-PK")}`;
+
+  const compactStockValue =
+    stockValue >= 1000000
+      ? `${(stockValue / 1000000).toFixed(1)}M`
+      : stockValue >= 1000
+        ? `${(stockValue / 1000).toFixed(1)}K`
+        : stockValue.toLocaleString("en-PK");
+
+  // Each variant is tracked separately for low-stock alerts.
+  const lowStockItems = products.flatMap((product) =>
+    product.variants
+      .filter((variant) => variant.quantity <= LOW_STOCK_THRESHOLD)
+      .map((variant) => ({
+        id: `${product.id}-${variant.id}`,
+        name: product.name,
+        category: product.category,
+        size: variant.size,
+        color: variant.color,
+        quantity: variant.quantity,
+      }))
+  );
+
+  function categoryTone(category: string) {
     switch (String(category).trim().toLowerCase()) {
       case "newborn":
         return colors.accentDark;
@@ -96,7 +137,7 @@ export default function DashboardScreen() {
       alignSelf: "center",
     },
 
-    // ───────── Hero: stock value, with a garment-button motif ─────────
+    // Hero
     welcomeRow: {
       flexDirection: isWide ? "row" : "column",
       gap: 18,
@@ -187,9 +228,9 @@ export default function DashboardScreen() {
     },
     featureMetric: {
       color: colors.primary,
-      fontSize: isWide ? 44 : 35,
+      fontSize: isWide ? 34 : 27,
       fontWeight: "800",
-      letterSpacing: -1.8,
+      letterSpacing: -1.2,
       marginTop: 4,
     },
     featureLink: {
@@ -207,7 +248,7 @@ export default function DashboardScreen() {
       fontWeight: "800",
     },
 
-    // ───────── Low stock: dark label ─────────
+    // Low stock alert
     alertPanel: {
       flex: 1,
       minHeight: 300,
@@ -270,7 +311,7 @@ export default function DashboardScreen() {
       fontWeight: "800",
     },
 
-    // ───────── Section headings ─────────
+    // Section headings
     sectionHeading: {
       marginBottom: 16,
     },
@@ -286,7 +327,7 @@ export default function DashboardScreen() {
       marginTop: 4,
     },
 
-    // ───────── Snapshot ─────────
+    // Snapshot
     statsGrid: {
       flexDirection: "row",
       gap: isWide ? 16 : 10,
@@ -337,7 +378,7 @@ export default function DashboardScreen() {
       marginTop: 4,
     },
 
-    // ───────── Activity ─────────
+    // Activity
     activityGrid: {
       flexDirection: isWide ? "row" : "column",
       alignItems: "stretch",
@@ -439,7 +480,7 @@ export default function DashboardScreen() {
       marginTop: -2,
     },
 
-    // Recent sales rows (receipt feel)
+    // Recent sales rows
     saleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -516,7 +557,6 @@ export default function DashboardScreen() {
         {/* Featured overview */}
         <View style={styles.welcomeRow}>
           <View style={styles.featurePanel}>
-            {/* Four-hole garment button */}
             <View style={styles.buttonOuter}>
               <View style={styles.buttonRim} />
               <View style={[styles.buttonHole, { top: 77, left: 77 }]} />
@@ -529,7 +569,9 @@ export default function DashboardScreen() {
               <View style={styles.featureIcon}>
                 <Boxes size={20} color={colors.textOnDark} />
               </View>
-              <Text style={styles.featureEyebrow}>InventoryPro overview</Text>
+              <Text style={styles.featureEyebrow}>
+                InventoryPro overview
+              </Text>
             </View>
 
             <View>
@@ -543,8 +585,12 @@ export default function DashboardScreen() {
 
             <View style={styles.featureBottom}>
               <View>
-                <Text style={styles.featureMetricLabel}>Total stock value</Text>
-                <Text style={styles.featureMetric}>Rs. 485,000</Text>
+                <Text style={styles.featureMetricLabel}>
+                  Retail stock value
+                </Text>
+                <Text style={styles.featureMetric}>
+                  {formattedStockValue}
+                </Text>
               </View>
 
               <Pressable
@@ -566,10 +612,12 @@ export default function DashboardScreen() {
             </View>
 
             <View>
-              <Text style={styles.alertNumber}>12</Text>
-              <Text style={styles.alertTitle}>Low stock products</Text>
+              <Text style={styles.alertNumber}>
+                {lowStockItems.length}
+              </Text>
+              <Text style={styles.alertTitle}>Low stock variants</Text>
               <Text style={styles.alertDescription}>
-                Some products may need restocking soon.
+                Variants with {LOW_STOCK_THRESHOLD} or fewer units remaining.
               </Text>
             </View>
 
@@ -601,9 +649,11 @@ export default function DashboardScreen() {
                 <Boxes size={17} color={colors.primary} />
               </View>
             </View>
-            <Text style={styles.statValue}>248</Text>
+            <Text style={styles.statValue}>
+              {totalProducts.toLocaleString("en-PK")}
+            </Text>
             <Text style={styles.statDetail} numberOfLines={2}>
-              Products in inventory
+              {totalUnits.toLocaleString("en-PK")} units in stock
             </Text>
           </View>
 
@@ -616,9 +666,11 @@ export default function DashboardScreen() {
                 <Wallet size={17} color={colors.primary} />
               </View>
             </View>
-            <Text style={styles.statValue}>485K</Text>
+            <Text style={styles.statValue}>
+              {compactStockValue}
+            </Text>
             <Text style={styles.statDetail} numberOfLines={2}>
-              Rupees in inventory
+              Retail value in rupees
             </Text>
           </View>
 
@@ -633,7 +685,7 @@ export default function DashboardScreen() {
             </View>
             <Text style={styles.statValue}>18.5K</Text>
             <Text style={styles.statDetail} numberOfLines={2}>
-              Rupees sold today
+              Sample sales figure
             </Text>
           </View>
         </View>
@@ -652,7 +704,7 @@ export default function DashboardScreen() {
               <View>
                 <Text style={styles.panelTitle}>Stock watch</Text>
                 <Text style={styles.panelDescription}>
-                  Products running low
+                  Variants running low
                 </Text>
               </View>
               <View style={styles.panelIcon}>
@@ -660,42 +712,62 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            {lowStockItems.map((item) => {
-              const tone = categoryTone(item.category);
+            {lowStockItems.length === 0 ? (
+              <View style={styles.stockRow}>
+                <View style={styles.productInfo}>
+                  <Text style={styles.productName}>
+                    All stock levels look good.
+                  </Text>
+                  <Text style={styles.productCategory}>
+                    No variants currently need restocking.
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              lowStockItems.map((item) => {
+                const tone = categoryTone(item.category);
 
-              return (
-                <View key={item.name} style={styles.stockRow}>
-                  <View
-                    style={[styles.productMark, { backgroundColor: `${tone}22` }]}
-                  >
-                    <Shirt size={20} color={tone} />
-                  </View>
+                return (
+                  <View key={item.id} style={styles.stockRow}>
+                    <View
+                      style={[
+                        styles.productMark,
+                        { backgroundColor: `${tone}22` },
+                      ]}
+                    >
+                      <Shirt size={20} color={tone} />
+                    </View>
 
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <Text style={styles.productCategory}>{item.category}</Text>
-                    <View style={styles.pipRow}>
-                      {Array.from({ length: STOCK_PIPS }).map((_, i) => (
-                        <View
-                          key={i}
-                          style={[
-                            styles.pip,
-                            i < item.quantity && styles.pipFilled,
-                          ]}
-                        />
-                      ))}
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <Text style={styles.productCategory} numberOfLines={1}>
+                        {item.category} · {item.size} · {item.color}
+                      </Text>
+                      <View style={styles.pipRow}>
+                        {Array.from({ length: STOCK_PIPS }).map((_, i) => (
+                          <View
+                            key={i}
+                            style={[
+                              styles.pip,
+                              i < item.quantity && styles.pipFilled,
+                            ]}
+                          />
+                        ))}
+                      </View>
+                    </View>
+
+                    <View style={styles.stockCount}>
+                      <Text style={styles.stockCountNumber}>
+                        {item.quantity}
+                      </Text>
+                      <Text style={styles.stockCountLabel}>left</Text>
                     </View>
                   </View>
-
-                  <View style={styles.stockCount}>
-                    <Text style={styles.stockCountNumber}>{item.quantity}</Text>
-                    <Text style={styles.stockCountLabel}>left</Text>
-                  </View>
-                </View>
-              );
-            })}
+                );
+              })
+            )}
           </View>
 
           <View style={styles.panel}>
@@ -734,7 +806,9 @@ export default function DashboardScreen() {
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>InventoryPro</Text>
-          <Text style={styles.footerText}>Garment Inventory Management</Text>
+          <Text style={styles.footerText}>
+            Garment Inventory Management
+          </Text>
         </View>
       </ScrollView>
     </View>

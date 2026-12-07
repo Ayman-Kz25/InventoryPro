@@ -1,10 +1,15 @@
+
 import { Stack } from "expo-router";
+
 import { ThemeProvider } from "../context/ThemeContext";
+import { InventoryProvider } from "../context/InventoryContext";
 
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <InventoryProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </InventoryProvider>
     </ThemeProvider>
   );
 }

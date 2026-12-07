@@ -1,11 +1,14 @@
 import React, {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useInventory } from "./InventoryContext";
 import type {
@@ -18,16 +21,81 @@ import type {
 type SalesContextType = {
   sales: Sale[];
   todaySalesTotal: number;
+  isLoaded: boolean;
   recordSale: (items: SaleCartItem[]) => RecordSaleResult;
 };
+
+const STORAGE_KEY = "@inventorypro/sales-v1";
 
 const SalesContext = createContext<SalesContextType | undefined>(undefined);
 
 export function SalesProvider({ children }: { children: ReactNode }) {
-  const { products, adjustVariantStock } = useInventory();
+  const { products, deductStock, isLoaded: inventoryLoaded } = useInventory();
+
   const [sales, setSales] = useState<Sale[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const invoiceCounter = useRef(1);
+  const writeQueue = useRef<Promise<void>>(Promise.resolve());
+
+  // Load saved sales.
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadSales() {
+      try {
+        const storedSales = await AsyncStorage.getItem(STORAGE_KEY);
+
+        if (storedSales) {
+          const parsedSales: Sale[] = JSON.parse(storedSales);
+
+          if (Array.isArray(parsedSales)) {
+            if (isActive) {
+              setSales(parsedSales);
+
+              const highestInvoiceNumber = parsedSales.reduce(
+                (highest, sale) => {
+                  const number = Number(
+                    sale.invoiceNumber?.replace("INV-", ""),
+                  );
+
+                  return Number.isFinite(number)
+                    ? Math.max(highest, number)
+                    : highest;
+                },
+                0,
+              );
+
+              invoiceCounter.current = highestInvoiceNumber + 1;
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Failed to load sales:", error);
+      } finally {
+        if (isActive) {
+          setIsLoaded(true);
+        }
+      }
+    }
+
+    loadSales();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  // Save sales only after both inventory and sales have loaded.
+  useEffect(() => {
+    if (!isLoaded || !inventoryLoaded) return;
+
+    writeQueue.current = writeQueue.current
+      .then(() => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(sales)))
+      .catch((error) => {
+        console.error("Failed to save sales:", error);
+      });
+  }, [sales, isLoaded, inventoryLoaded]);
 
   const todaySalesTotal = useMemo(() => {
     const today = new Date().toDateString();
@@ -38,11 +106,17 @@ export function SalesProvider({ children }: { children: ReactNode }) {
   }, [sales]);
 
   function recordSale(items: SaleCartItem[]): RecordSaleResult {
+    if (!isLoaded || !inventoryLoaded) {
+      return {
+        success: false,
+        error: "Sales and inventory are still loading. Please try again.",
+      };
+    }
+
     if (items.length === 0) {
       return { success: false, error: "Your cart is empty." };
     }
 
-    // Group cart quantities by product and variant.
     const quantities = new Map<string, SaleCartItem>();
 
     for (const item of items) {
@@ -96,6 +170,22 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       });
     }
 
+    // Deduct all stock together and record proper sale movements.
+    const stockDeducted = deductStock(
+      saleItems.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId,
+        quantity: item.quantity,
+      })),
+    );
+
+    if (!stockDeducted) {
+      return {
+        success: false,
+        error: "Unable to update stock. Please try again.",
+      };
+    }
+
     const now = new Date();
     const saleId = Date.now();
 
@@ -110,11 +200,6 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       createdAt: now.toISOString(),
     };
 
-    // Deduct stock only after all items pass validation.
-    for (const item of sale.items) {
-      adjustVariantStock(item.productId, item.variantId, -item.quantity);
-    }
-
     invoiceCounter.current += 1;
     setSales((previous) => [sale, ...previous]);
 
@@ -126,6 +211,7 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       value={{
         sales,
         todaySalesTotal,
+        isLoaded,
         recordSale,
       }}
     >

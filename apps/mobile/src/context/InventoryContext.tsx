@@ -1,9 +1,12 @@
 import React, {
   createContext,
   useContext,
+  useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import type { ProductDraft } from "../components/AddProductModal";
 import type { Product } from "../types/product";
@@ -46,6 +49,7 @@ export type StockMovement = {
 type InventoryContextType = {
   products: Product[];
   movements: StockMovement[];
+  isLoaded: boolean;
   addProduct: (draft: ProductDraft) => void;
   updateProduct: (productId: number, draft: ProductUpdateDraft) => void;
   deleteProduct: (productId: number) => void;
@@ -58,6 +62,13 @@ type InventoryContextType = {
   deductStock: (items: StockDeduction[]) => boolean;
   clearMovementHistory: () => void;
 };
+
+type StoredInventory = {
+  products: Product[];
+  movements: StockMovement[];
+};
+
+const STORAGE_KEY = "@inventorypro/inventory-v1";
 
 const initialProducts: Product[] = [
   {
@@ -100,6 +111,66 @@ const InventoryContext = createContext<InventoryContextType | undefined>(
 export function InventoryProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Keep storage writes in order so an older update cannot overwrite a newer one.
+  const writeQueue = useRef<Promise<void>>(Promise.resolve());
+
+  // Load saved inventory once when the provider starts.
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadInventory() {
+      try {
+        const storedData = await AsyncStorage.getItem(STORAGE_KEY);
+
+        if (storedData) {
+          const parsedData: StoredInventory = JSON.parse(storedData);
+
+          if (
+            Array.isArray(parsedData.products) &&
+            Array.isArray(parsedData.movements)
+          ) {
+            if (isActive) {
+              setProducts(parsedData.products);
+              setMovements(parsedData.movements);
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Failed to load inventory:", error);
+      } finally {
+        if (isActive) {
+          setIsLoaded(true);
+        }
+      }
+    }
+
+    loadInventory();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  // Save inventory whenever products or movements change.
+  // Waiting for loading prevents default data from overwriting saved data.
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    const inventoryToSave: StoredInventory = {
+      products,
+      movements,
+    };
+
+    writeQueue.current = writeQueue.current
+      .then(() =>
+        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(inventoryToSave)),
+      )
+      .catch((error) => {
+        console.error("Failed to save inventory:", error);
+      });
+  }, [products, movements, isLoaded]);
 
   function getNextId(currentProducts: Product[]) {
     const allIds = currentProducts.flatMap((product) => [
@@ -405,6 +476,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       value={{
         products,
         movements,
+        isLoaded,
         addProduct,
         updateProduct,
         deleteProduct,

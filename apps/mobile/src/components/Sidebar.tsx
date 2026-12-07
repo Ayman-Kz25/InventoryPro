@@ -10,6 +10,7 @@ import {
   CircleCheck,
   ClipboardList,
   AlertTriangle,
+  BarChart3,
 } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
@@ -21,7 +22,8 @@ type SidebarProps = {
     | "Sales"
     | "Sales History"
     | "Stock History"
-    | "Low Stock";
+    | "Low Stock"
+    | "Reports";
   isWide: boolean;
 };
 
@@ -36,6 +38,7 @@ const navigationItems = [
     Icon: ClipboardList,
   },
   { label: "Low Stock", route: "/low-stock" as const, Icon: AlertTriangle },
+  { label: "Reports", route: "/reports" as const, Icon: BarChart3 },
 ];
 
 export default function Sidebar({ activePage, isWide }: SidebarProps) {
@@ -211,9 +214,7 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
               ? "Sales"
               : label === "Stock History"
                 ? "History"
-                : label === "Low Stock"
-                  ? "Low Stock"
-                  : label;
+                : label;
 
           return (
             <Pressable

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -19,12 +19,15 @@ import AddProductModal, {
 } from "../components/AddProductModal";
 
 import ProductStats from "../components/products/ProductStats";
-import ProductSearch from "../components/products/ProductSearch";
+import ProductSearch, {
+  type ProductStockFilter,
+} from "../components/products/ProductSearch";
 import ProductListItem from "../components/products/ProductListItem";
 import type { Product } from "../types/product";
 
 // Visual only: short row of stitches under each section heading
 const STITCHES = 5;
+const LOW_STOCK_THRESHOLD = 5;
 
 export default function ProductsScreen() {
   const { width } = useWindowDimensions();
@@ -49,23 +52,111 @@ export default function ProductsScreen() {
   const [showProductModal, setShowProductModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-  useEffect(() => {
-    setIsWide(width >= 900);
-  }, [width]);
+  // Product filters
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedSize, setSelectedSize] = useState("All");
+  const [selectedColor, setSelectedColor] = useState("All");
+  const [stockFilter, setStockFilter] = useState<ProductStockFilter>("all");
 
-  const filteredProducts = products.filter((product) => {
+  // Automatically build filter options from current inventory
+  const availableCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          products.map((product) => product.category.trim()).filter(Boolean),
+        ),
+      ).sort((a, b) => a.localeCompare(b)),
+    [products],
+  );
+
+  const availableSizes = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          products.flatMap((product) =>
+            product.variants
+              .map((variant) => variant.size.trim())
+              .filter(Boolean),
+          ),
+        ),
+      ).sort((a, b) => a.localeCompare(b)),
+    [products],
+  );
+
+  const availableColors = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          products.flatMap((product) =>
+            product.variants
+              .map((variant) => variant.color.trim())
+              .filter(Boolean),
+          ),
+        ),
+      ).sort((a, b) => a.localeCompare(b)),
+    [products],
+  );
+
+  // Search and all selected filters are applied together
+  const filteredProducts = useMemo(() => {
     const searchText = search.trim().toLowerCase();
 
-    return (
-      product.name.toLowerCase().includes(searchText) ||
-      product.category.toLowerCase().includes(searchText) ||
-      product.variants.some(
-        (variant) =>
-          variant.size.toLowerCase().includes(searchText) ||
-          variant.color.toLowerCase().includes(searchText),
-      )
-    );
-  });
+    return products.filter((product) => {
+      const matchesSearch =
+        !searchText ||
+        product.name.toLowerCase().includes(searchText) ||
+        product.category.toLowerCase().includes(searchText) ||
+        product.variants.some(
+          (variant) =>
+            variant.size.toLowerCase().includes(searchText) ||
+            variant.color.toLowerCase().includes(searchText),
+        );
+
+      const matchesCategory =
+        selectedCategory === "All" ||
+        product.category.toLowerCase() === selectedCategory.toLowerCase();
+
+      // Size, color and stock status must match the same variant
+      const matchesVariant = product.variants.some((variant) => {
+        const matchesSize =
+          selectedSize === "All" ||
+          variant.size.toLowerCase() === selectedSize.toLowerCase();
+
+        const matchesColor =
+          selectedColor === "All" ||
+          variant.color.toLowerCase() === selectedColor.toLowerCase();
+
+        let matchesStock = true;
+
+        if (stockFilter === "in-stock") {
+          matchesStock = variant.quantity > LOW_STOCK_THRESHOLD;
+        } else if (stockFilter === "low-stock") {
+          matchesStock =
+            variant.quantity > 0 && variant.quantity <= LOW_STOCK_THRESHOLD;
+        } else if (stockFilter === "out-of-stock") {
+          matchesStock = variant.quantity <= 0;
+        }
+
+        return matchesSize && matchesColor && matchesStock;
+      });
+
+      return matchesSearch && matchesCategory && matchesVariant;
+    });
+  }, [
+    products,
+    search,
+    selectedCategory,
+    selectedSize,
+    selectedColor,
+    stockFilter,
+  ]);
+
+  function clearFilters() {
+    setSelectedCategory("All");
+    setSelectedSize("All");
+    setSelectedColor("All");
+    setStockFilter("all");
+  }
 
   const totalUnits = products.reduce(
     (total, product) =>
@@ -80,7 +171,9 @@ export default function ProductsScreen() {
   const lowStockCount = products.reduce(
     (count, product) =>
       count +
-      product.variants.filter((variant) => variant.quantity <= 5).length,
+      product.variants.filter(
+        (variant) => variant.quantity <= LOW_STOCK_THRESHOLD,
+      ).length,
     0,
   );
 
@@ -129,7 +222,6 @@ export default function ProductsScreen() {
 
   // ───────── Display only: the "shop front" at the top of the page ─────────
 
-  // Units on the shelves per age range (read-only, drives the shelf bar)
   const categoryUnits = products.reduce(
     (acc, product) => {
       const units = product.variants.reduce(
@@ -149,7 +241,6 @@ export default function ProductsScreen() {
     { newborn: 0, boys: 0, girls: 0, other: 0 },
   );
 
-  // Same tone per age range as everywhere else in the app
   const shelfRanges = [
     {
       key: "newborn",
@@ -181,7 +272,7 @@ export default function ProductsScreen() {
       : []),
   ];
 
-  // Roughly one awning stripe per 40px of available width
+  // Keep the initial server and browser render consistent
   const awningWidth = hasMounted ? width : 375;
 
   const awningStripes = Math.min(
@@ -452,6 +543,10 @@ export default function ProductsScreen() {
     },
   });
 
+  if (!hasMounted) {
+    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  }
+
   return (
     <>
       <View style={styles.app}>
@@ -471,7 +566,7 @@ export default function ProductsScreen() {
 
           {!isWide && <Sidebar activePage="Products" isWide={false} />}
 
-          {/* Shop front: striped awning over the stock on the shelves */}
+          {/* Shop front */}
           <View style={styles.shop}>
             <View style={styles.awning}>
               {Array.from({ length: awningStripes }).map((_, i) => (
@@ -598,7 +693,7 @@ export default function ProductsScreen() {
             </View>
           </View>
 
-          {/* The list, as a patch stitched onto the page */}
+          {/* Product list */}
           <View style={styles.patchOuter}>
             <View style={styles.patchInner}>
               <View style={styles.panelHeader}>
@@ -616,7 +711,22 @@ export default function ProductsScreen() {
                 </View>
               </View>
 
-              <ProductSearch value={search} onChangeText={setSearch} />
+              <ProductSearch
+                value={search}
+                onChangeText={setSearch}
+                categories={availableCategories}
+                sizes={availableSizes}
+                colors={availableColors}
+                selectedCategory={selectedCategory}
+                selectedSize={selectedSize}
+                selectedColor={selectedColor}
+                stockFilter={stockFilter}
+                onCategoryChange={setSelectedCategory}
+                onSizeChange={setSelectedSize}
+                onColorChange={setSelectedColor}
+                onStockFilterChange={setStockFilter}
+                onClearFilters={clearFilters}
+              />
 
               {filteredProducts.length > 0 ? (
                 filteredProducts.map((product, index) => (
@@ -640,7 +750,7 @@ export default function ProductsScreen() {
                   <Text style={styles.emptyTitle}>No products found</Text>
 
                   <Text style={styles.emptyDescription}>
-                    Try another search or add a new product.
+                    Try changing your search or filters.
                   </Text>
                 </View>
               )}

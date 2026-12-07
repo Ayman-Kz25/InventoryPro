@@ -109,7 +109,7 @@ export default function ProductStats({
 
         <Text style={styles.statLabel}>Low Stock</Text>
         <Text style={styles.statDescription} numberOfLines={2}>
-          Variants with 5 or fewer units
+          Variants needing attention
         </Text>
       </View>
     </View>

@@ -107,23 +107,23 @@ export default function SalesHistoryScreen() {
       >
         <Header
           title="Sales History"
-          subtitle="Your completed transactions, organized in one place"
+          subtitle="Review completed sales and manage your invoices"
         />
 
         {!isWide && <Sidebar activePage="Sales History" isWide={false} />}
 
-        {/* Page heading */}
+        {/* Page introduction */}
         <View style={styles.pageHeading}>
           <View style={styles.headingCopy}>
             <View style={styles.eyebrow}>
-              <View style={styles.eyebrowDot} />
-              <Text style={styles.eyebrowText}>BUSINESS RECORDS / 001</Text>
+              <View style={styles.eyebrowLine} />
+              <Text style={styles.eyebrowText}>YOUR BUSINESS RECORDS</Text>
             </View>
 
-            <Text style={styles.pageTitle}>Sales ledger.</Text>
+            <Text style={styles.pageTitle}>Sales history</Text>
 
             <Text style={styles.pageSubtitle}>
-              A complete record of your shop's transactions.
+              Every transaction, recorded and ready when you need it.
             </Text>
           </View>
 
@@ -136,329 +136,387 @@ export default function SalesHistoryScreen() {
           </Pressable>
         </View>
 
-        {/* Revenue feature */}
-        <View style={styles.revenueCard}>
-          <View style={styles.revenueTop}>
-            <View style={styles.revenueLabelGroup}>
+        {/* Revenue overview */}
+        <View style={styles.overviewGrid}>
+          <View style={styles.revenueCard}>
+            <View style={styles.revenueTop}>
               <View style={styles.revenueIcon}>
-                <Wallet size={17} color="#FFFFFF" />
+                <Wallet size={18} color="#FFFFFF" />
+              </View>
+
+              <View style={styles.revenueTitleGroup}>
+                <Text style={styles.revenueEyebrow}>TOTAL REVENUE</Text>
+                <Text style={styles.revenueCaption}>
+                  Revenue from completed transactions
+                </Text>
+              </View>
+
+              <View style={styles.revenueStatus}>
+                <View style={styles.statusDot} />
+                <Text style={styles.revenueStatusText}>RECORDED</Text>
+              </View>
+            </View>
+
+            <Text
+              style={[
+                styles.revenueAmount,
+                isCompact && styles.revenueAmountCompact,
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {formatPrice(totalRevenue)}
+            </Text>
+
+            <View style={styles.revenueBottom}>
+              <View style={styles.revenueBottomLine} />
+              <Text style={styles.revenueBottomText}>
+                {sales.length} completed{" "}
+                {sales.length === 1 ? "transaction" : "transactions"}
+              </Text>
+            </View>
+
+            <View style={styles.revenueDecoration}>
+              <ShoppingBag size={125} color="#FFFFFF" />
+            </View>
+          </View>
+
+          <View style={styles.statsColumn}>
+            <View style={styles.statCard}>
+              <View style={styles.statTop}>
+                <View style={styles.statIcon}>
+                  <Receipt size={16} color={colors.primary} />
+                </View>
+                <Text style={styles.statLabel}>TRANSACTIONS</Text>
+              </View>
+              <Text style={styles.statValue}>{sales.length}</Text>
+              <Text style={styles.statDescription}>Completed sales</Text>
+            </View>
+
+            <View style={styles.statCard}>
+              <View style={styles.statTop}>
+                <View style={styles.statIcon}>
+                  <Package size={16} color={colors.primary} />
+                </View>
+                <Text style={styles.statLabel}>UNITS SOLD</Text>
+              </View>
+              <Text style={styles.statValue}>{totalItems}</Text>
+              <Text style={styles.statDescription}>Total items sold</Text>
+            </View>
+
+            <View style={styles.statCard}>
+              <View style={styles.statTop}>
+                <View style={styles.statIcon}>
+                  <TrendingUp size={16} color={colors.primary} />
+                </View>
+                <Text style={styles.statLabel}>AVERAGE SALE</Text>
+              </View>
+              <Text
+                style={styles.statValueSmall}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {formatPrice(averageSale)}
+              </Text>
+              <Text style={styles.statDescription}>Per transaction</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Transaction section */}
+        <View style={styles.recordsSection}>
+          <View style={styles.recordsHeading}>
+            <View style={styles.recordsHeadingLeft}>
+              <View style={styles.sectionIcon}>
+                <FileText size={17} color={colors.primary} />
               </View>
 
               <View>
-                <Text style={styles.revenueEyebrow}>LIFETIME REVENUE</Text>
-                <Text style={styles.revenueCaption}>Total completed sales</Text>
+                <Text style={styles.sectionTitle}>Transaction records</Text>
+                <Text style={styles.sectionSubtitle}>
+                  Find, review and print your sales invoices.
+                </Text>
               </View>
             </View>
 
-            <View style={styles.salesCountBadge}>
-              <Text style={styles.salesCountText}>
-                {sales.length} {sales.length === 1 ? "SALE" : "SALES"}
+            <View style={styles.recordCounter}>
+              <Text style={styles.recordCounterNumber}>
+                {filteredSales.length}
               </Text>
+              <Text style={styles.recordCounterLabel}>RECORDS</Text>
             </View>
           </View>
 
-          <Text style={styles.revenueAmount}>{formatPrice(totalRevenue)}</Text>
+          {/* Search bar */}
+          <View style={styles.searchBox}>
+            <Search size={18} color={colors.textMuted} />
 
-          <View style={styles.revenueRule}>
-            <View style={styles.revenueRuleAccent} />
-          </View>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by invoice number or product..."
+              placeholderTextColor={colors.textMuted}
+              value={search}
+              onChangeText={setSearch}
+            />
 
-          <View style={styles.metricsRow}>
-            <View style={styles.metric}>
-              <View style={styles.metricIcon}>
-                <Receipt size={14} color="#D9CFFF" />
-              </View>
-              <Text style={styles.metricLabel}>Transactions</Text>
-              <Text style={styles.metricValue}>{sales.length}</Text>
-            </View>
-
-            <View style={styles.metricDivider} />
-
-            <View style={styles.metric}>
-              <View style={styles.metricIcon}>
-                <Package size={14} color="#D9CFFF" />
-              </View>
-              <Text style={styles.metricLabel}>Units sold</Text>
-              <Text style={styles.metricValue}>{totalItems}</Text>
-            </View>
-
-            <View style={styles.metricDivider} />
-
-            <View style={styles.metric}>
-              <View style={styles.metricIcon}>
-                <TrendingUp size={14} color="#D9CFFF" />
-              </View>
-              <Text style={styles.metricLabel}>Average sale</Text>
-              <Text style={styles.metricValueSmall}>
-                {formatPrice(averageSale)}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.revenueDecoration}>
-            <ShoppingBag size={116} color="#FFFFFF" />
-          </View>
-        </View>
-
-        {/* Records heading */}
-        <View style={styles.recordsHeading}>
-          <View>
-            <View style={styles.recordsTitleRow}>
-              <Text style={styles.sectionTitle}>Transaction records</Text>
-              <View style={styles.titleUnderline} />
-            </View>
-            <Text style={styles.sectionSubtitle}>
-              Search, review and print your invoices.
-            </Text>
-          </View>
-
-          <View style={styles.recordCounter}>
-            <FileText size={14} color={colors.primary} />
-            <Text style={styles.recordCounterText}>
-              {filteredSales.length} found
-            </Text>
-          </View>
-        </View>
-
-        {/* Search */}
-        <View style={styles.searchBox}>
-          <Search size={18} color={colors.textMuted} />
-
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search invoice or product..."
-            placeholderTextColor={colors.textMuted}
-            value={search}
-            onChangeText={setSearch}
-          />
-
-          {search.length > 0 && (
-            <Pressable
-              onPress={() => setSearch("")}
-              hitSlop={10}
-              accessibilityLabel="Clear search"
-            >
-              <X size={17} color={colors.textMuted} />
-            </Pressable>
-          )}
-        </View>
-
-        {/* Transaction records */}
-        {filteredSales.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              <Receipt size={29} color={colors.primary} />
-            </View>
-
-            <Text style={styles.emptyTitle}>
-              {sales.length === 0
-                ? "Your ledger starts here"
-                : "No matching transactions"}
-            </Text>
-
-            <Text style={styles.emptyDescription}>
-              {sales.length === 0
-                ? "Completed sales will appear here with their invoice details and printable receipts."
-                : "Try another invoice number or product name."}
-            </Text>
-
-            {sales.length === 0 && (
+            {search.length > 0 && (
               <Pressable
-                style={styles.emptyButton}
-                onPress={() => router.push("/sales")}
+                onPress={() => setSearch("")}
+                hitSlop={10}
+                accessibilityLabel="Clear search"
               >
-                <Text style={styles.emptyButtonText}>Create first sale</Text>
-                <ArrowUpRight size={15} color="#FFFFFF" />
+                <X size={17} color={colors.textMuted} />
               </Pressable>
             )}
           </View>
-        ) : (
-          <View style={styles.salesList}>
-            {filteredSales.map((sale) => {
-              const isExpanded = selectedSale === sale.id;
 
-              const itemCount = sale.items.reduce(
-                (sum, item) => sum + item.quantity,
-                0,
-              );
+          {/* Results */}
+          <View style={styles.resultsHeader}>
+            <Text style={styles.resultsLabel}>
+              {search.trim() ? "SEARCH RESULTS" : "ALL TRANSACTIONS"}
+            </Text>
+            <Text style={styles.resultsCount}>
+              Showing {filteredSales.length} of {sales.length}
+            </Text>
+          </View>
 
-              const date = new Date(sale.createdAt);
+          {filteredSales.length === 0 ? (
+            <View style={styles.emptyState}>
+              <View style={styles.emptyIcon}>
+                <Receipt size={29} color={colors.primary} />
+              </View>
 
-              return (
-                <View key={sale.id} style={styles.saleCard}>
-                  <Pressable
-                    style={[
-                      styles.saleSummary,
-                      isExpanded && styles.saleSummaryExpanded,
-                    ]}
-                    onPress={() => setSelectedSale(isExpanded ? null : sale.id)}
-                  >
-                    <View style={styles.dateBlock}>
-                      <Text style={styles.dateDay}>
-                        {date.toLocaleDateString("en-PK", {
-                          day: "2-digit",
-                        })}
-                      </Text>
-                      <Text style={styles.dateMonth}>
-                        {date
-                          .toLocaleDateString("en-PK", {
-                            month: "short",
-                          })
-                          .toUpperCase()}
-                      </Text>
-                    </View>
+              <Text style={styles.emptyTitle}>
+                {sales.length === 0
+                  ? "Your sales ledger is empty"
+                  : "No matching transactions"}
+              </Text>
 
-                    <View style={styles.saleInfo}>
-                      <View style={styles.invoiceTitleRow}>
-                        <Text style={styles.invoiceNumber}>
-                          {sale.invoiceNumber}
+              <Text style={styles.emptyDescription}>
+                {sales.length === 0
+                  ? "Once you complete a sale, its invoice and transaction details will appear here."
+                  : "Try searching with a different invoice number or product name."}
+              </Text>
+
+              {sales.length === 0 && (
+                <Pressable
+                  style={styles.emptyButton}
+                  onPress={() => router.push("/sales")}
+                >
+                  <Text style={styles.emptyButtonText}>
+                    Create your first sale
+                  </Text>
+                  <ArrowUpRight size={15} color="#FFFFFF" />
+                </Pressable>
+              )}
+            </View>
+          ) : (
+            <View style={styles.salesList}>
+              {filteredSales.map((sale, index) => {
+                const isExpanded = selectedSale === sale.id;
+
+                const itemCount = sale.items.reduce(
+                  (sum, item) => sum + item.quantity,
+                  0,
+                );
+
+                const date = new Date(sale.createdAt);
+
+                return (
+                  <View key={sale.id} style={styles.saleCard}>
+                    <Pressable
+                      style={[
+                        styles.saleSummary,
+                        isExpanded && styles.saleSummaryExpanded,
+                      ]}
+                      onPress={() =>
+                        setSelectedSale(isExpanded ? null : sale.id)
+                      }
+                    >
+                      <View style={styles.dateBlock}>
+                        <Text style={styles.dateDay}>
+                          {date.toLocaleDateString("en-PK", {
+                            day: "2-digit",
+                          })}
                         </Text>
-
-                        <View style={styles.paidBadge}>
-                          <View style={styles.paidDot} />
-                          <Text style={styles.paidText}>PAID</Text>
-                        </View>
+                        <Text style={styles.dateMonth}>
+                          {date
+                            .toLocaleDateString("en-PK", {
+                              month: "short",
+                            })
+                            .toUpperCase()}
+                        </Text>
                       </View>
 
-                      <View style={styles.saleMeta}>
-                        <Clock3 size={12} color={colors.textMuted} />
-                        <Text style={styles.metaText}>
-                          {formatTime(sale.createdAt)}
-                        </Text>
-                        <View style={styles.metaSeparator} />
-                        <Package size={12} color={colors.textMuted} />
-                        <Text style={styles.metaText}>
-                          {itemCount} {itemCount === 1 ? "unit" : "units"}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.saleAmount}>
-                      <Text style={styles.amountCaption}>SALE TOTAL</Text>
-                      <Text style={styles.amountValue}>
-                        {formatPrice(sale.total)}
-                      </Text>
-                    </View>
-
-                    <View style={styles.expandButton}>
-                      {isExpanded ? (
-                        <ChevronUp size={17} color={colors.primary} />
-                      ) : (
-                        <ChevronDown size={17} color={colors.textSecondary} />
-                      )}
-                    </View>
-                  </Pressable>
-
-                  {isExpanded && (
-                    <View style={styles.details}>
-                      <View style={styles.detailsHeading}>
-                        <View style={styles.detailsTitleGroup}>
-                          <Text style={styles.detailsEyebrow}>
-                            INVOICE BREAKDOWN
-                          </Text>
-                          <Text style={styles.detailsTitle}>
+                      <View style={styles.saleInfo}>
+                        <View style={styles.invoiceTitleRow}>
+                          <Text style={styles.invoiceNumber}>
                             {sale.invoiceNumber}
                           </Text>
-                          <Text style={styles.detailsDate}>
-                            {formatDate(sale.createdAt)} ·{" "}
+
+                          <View style={styles.paidBadge}>
+                            <View style={styles.paidDot} />
+                            <Text style={styles.paidText}>COMPLETED</Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.saleMeta}>
+                          <Clock3 size={12} color={colors.textMuted} />
+                          <Text style={styles.metaText}>
                             {formatTime(sale.createdAt)}
                           </Text>
+                          <View style={styles.metaSeparator} />
+                          <Package size={12} color={colors.textMuted} />
+                          <Text style={styles.metaText}>
+                            {itemCount} {itemCount === 1 ? "unit" : "units"}
+                          </Text>
                         </View>
-
-                        <PrintInvoiceButton sale={sale} />
                       </View>
 
-                      <View style={styles.tableHeader}>
-                        <Text style={[styles.tableLabel, { flex: 2 }]}>
-                          PRODUCT
-                        </Text>
-                        <Text style={[styles.tableLabel, { flex: 1 }]}>
-                          SIZE / COLOR
-                        </Text>
+                      <View style={styles.saleAmount}>
+                        <Text style={styles.amountCaption}>SALE TOTAL</Text>
                         <Text
-                          style={[
-                            styles.tableLabel,
-                            { width: 34, textAlign: "center" },
-                          ]}
+                          style={styles.amountValue}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
                         >
-                          QTY
-                        </Text>
-                        <Text
-                          style={[
-                            styles.tableLabel,
-                            { flex: 1, textAlign: "right" },
-                          ]}
-                        >
-                          TOTAL
-                        </Text>
-                      </View>
-
-                      {sale.items.map((item, itemIndex) => (
-                        <View
-                          key={item.id}
-                          style={[
-                            styles.tableRow,
-                            itemIndex === sale.items.length - 1 &&
-                              styles.lastTableRow,
-                          ]}
-                        >
-                          <View style={{ flex: 2, minWidth: 0 }}>
-                            <Text style={styles.productName}>
-                              {item.productName}
-                            </Text>
-                            <Text style={styles.unitPrice}>
-                              {formatPrice(item.unitPrice)} / item
-                            </Text>
-                          </View>
-
-                          <View style={styles.variantContainer}>
-                            <Text style={styles.variantText}>{item.size}</Text>
-                            <Text style={styles.variantColor}>
-                              {item.color}
-                            </Text>
-                          </View>
-
-                          <Text style={styles.quantityText}>
-                            {item.quantity}
-                          </Text>
-
-                          <Text style={styles.itemAmount}>
-                            {formatPrice(item.subtotal)}
-                          </Text>
-                        </View>
-                      ))}
-
-                      <View style={styles.invoiceTotalRow}>
-                        <View>
-                          <Text style={styles.invoiceTotalLabel}>
-                            Total paid
-                          </Text>
-                          <Text style={styles.invoiceTotalNote}>
-                            {itemCount} units across {sale.items.length}{" "}
-                            {sale.items.length === 1 ? "item" : "items"}
-                          </Text>
-                        </View>
-
-                        <Text style={styles.invoiceTotal}>
                           {formatPrice(sale.total)}
                         </Text>
                       </View>
 
-                      <View style={styles.recordedRow}>
-                        <View style={styles.recordedIcon}>
-                          <CalendarDays size={12} color={colors.primary} />
-                        </View>
-                        <Text style={styles.timestamp}>
-                          Transaction recorded on {formatDate(sale.createdAt)}
-                        </Text>
+                      <View
+                        style={[
+                          styles.expandButton,
+                          isExpanded && styles.expandButtonActive,
+                        ]}
+                      >
+                        {isExpanded ? (
+                          <ChevronUp size={17} color={colors.primary} />
+                        ) : (
+                          <ChevronDown size={17} color={colors.textSecondary} />
+                        )}
                       </View>
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        )}
+                    </Pressable>
+
+                    {isExpanded && (
+                      <View style={styles.details}>
+                        <View style={styles.detailsHeading}>
+                          <View style={styles.detailsTitleGroup}>
+                            <Text style={styles.detailsEyebrow}>
+                              INVOICE DETAILS
+                            </Text>
+                            <Text style={styles.detailsTitle}>
+                              {sale.invoiceNumber}
+                            </Text>
+                            <Text style={styles.detailsDate}>
+                              {formatDate(sale.createdAt)} ·{" "}
+                              {formatTime(sale.createdAt)}
+                            </Text>
+                          </View>
+
+                          <PrintInvoiceButton sale={sale} />
+                        </View>
+
+                        <View style={styles.itemsPanel}>
+                          <View style={styles.tableHeader}>
+                            <Text style={[styles.tableLabel, { flex: 2 }]}>
+                              PRODUCT
+                            </Text>
+                            <Text style={[styles.tableLabel, { flex: 1 }]}>
+                              VARIANT
+                            </Text>
+                            <Text
+                              style={[
+                                styles.tableLabel,
+                                { width: 34, textAlign: "center" },
+                              ]}
+                            >
+                              QTY
+                            </Text>
+                            <Text
+                              style={[
+                                styles.tableLabel,
+                                { flex: 1, textAlign: "right" },
+                              ]}
+                            >
+                              TOTAL
+                            </Text>
+                          </View>
+
+                          {sale.items.map((item, itemIndex) => (
+                            <View
+                              key={item.id}
+                              style={[
+                                styles.tableRow,
+                                itemIndex === sale.items.length - 1 &&
+                                  styles.lastTableRow,
+                              ]}
+                            >
+                              <View style={styles.productColumn}>
+                                <Text style={styles.productName}>
+                                  {item.productName}
+                                </Text>
+                                <Text style={styles.unitPrice}>
+                                  {formatPrice(item.unitPrice)} / item
+                                </Text>
+                              </View>
+
+                              <View style={styles.variantContainer}>
+                                <Text style={styles.variantText}>
+                                  {item.size}
+                                </Text>
+                                <Text style={styles.variantColor}>
+                                  {item.color}
+                                </Text>
+                              </View>
+
+                              <Text style={styles.quantityText}>
+                                {item.quantity}
+                              </Text>
+
+                              <Text
+                                style={styles.itemAmount}
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                              >
+                                {formatPrice(item.subtotal)}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+
+                        <View style={styles.invoiceTotalRow}>
+                          <View>
+                            <Text style={styles.invoiceTotalLabel}>
+                              Total paid
+                            </Text>
+                            <Text style={styles.invoiceTotalNote}>
+                              {itemCount} units across {sale.items.length}{" "}
+                              {sale.items.length === 1 ? "item" : "items"}
+                            </Text>
+                          </View>
+
+                          <Text style={styles.invoiceTotal}>
+                            {formatPrice(sale.total)}
+                          </Text>
+                        </View>
+
+                        <View style={styles.recordedRow}>
+                          <View style={styles.recordedIcon}>
+                            <CalendarDays size={13} color={colors.primary} />
+                          </View>
+                          <Text style={styles.timestamp}>
+                            Recorded on {formatDate(sale.createdAt)}
+                          </Text>
+                        </View>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </View>
 
         {/* Footer */}
         <View style={styles.footer}>
@@ -467,7 +525,7 @@ export default function SalesHistoryScreen() {
           </View>
           <Text style={styles.footerText}>INVENTORYPRO</Text>
           <View style={styles.footerDivider} />
-          <Text style={styles.footerSubtext}>SALES LEDGER</Text>
+          <Text style={styles.footerSubtext}>SALES RECORDS</Text>
         </View>
       </ScrollView>
     </View>
@@ -490,39 +548,37 @@ function createStyles(
       minWidth: 0,
     },
     content: {
-      paddingTop: 25,
-      paddingBottom: 55,
-      paddingHorizontal: isWide ? 42 : isCompact ? 15 : 25,
       width: "100%",
       maxWidth: 1480,
       alignSelf: "center",
-      gap: 21,
+      paddingHorizontal: isWide ? 42 : isCompact ? 15 : 25,
+      paddingTop: 25,
+      paddingBottom: 55,
+      gap: 25,
     },
 
     // Page heading
     pageHeading: {
-      flexDirection: "row",
+      flexDirection: isCompact ? "column" : "row",
       justifyContent: "space-between",
-      alignItems: "flex-end",
-      flexWrap: "wrap",
+      alignItems: isCompact ? "stretch" : "flex-end",
       gap: 17,
-      marginTop: 9,
-      marginBottom: 2,
+      marginTop: 5,
     },
     headingCopy: {
       flex: 1,
-      minWidth: 220,
+      minWidth: 0,
     },
     eyebrow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: 9,
       marginBottom: 10,
     },
-    eyebrowDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
+    eyebrowLine: {
+      width: 23,
+      height: 3,
+      borderRadius: 2,
       backgroundColor: colors.accentDark,
     },
     eyebrowText: {
@@ -532,27 +588,29 @@ function createStyles(
       color: colors.primary,
     },
     pageTitle: {
-      fontSize: isWide ? 36 : 29,
-      lineHeight: isWide ? 42 : 35,
+      fontSize: isWide ? 36 : 30,
+      lineHeight: isWide ? 43 : 37,
       fontWeight: "900",
-      letterSpacing: -1.5,
+      letterSpacing: -1.4,
       color: colors.text,
     },
     pageSubtitle: {
       fontSize: 12,
       color: colors.textSecondary,
-      marginTop: 6,
+      marginTop: 7,
+      lineHeight: 18,
     },
     newSaleButton: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
+      gap: 9,
       backgroundColor: colors.primary,
-      paddingHorizontal: 17,
+      paddingHorizontal: 18,
       paddingVertical: 12,
       borderRadius: 10,
-      minHeight: 42,
+      minHeight: 43,
+      alignSelf: isCompact ? "flex-start" : "auto",
     },
     newSaleText: {
       fontSize: 11,
@@ -560,168 +618,217 @@ function createStyles(
       color: "#FFFFFF",
     },
 
-    // Revenue panel
+    // Overview
+    overviewGrid: {
+      flexDirection: isWide ? "row" : "column",
+      gap: 13,
+    },
     revenueCard: {
-      backgroundColor: colors.navy,
-      borderRadius: 19,
-      padding: isWide ? 28 : 20,
+      flex: isWide ? 1.5 : undefined,
+      minHeight: isWide ? 236 : 205,
+      backgroundColor: "#292344",
+      borderRadius: 18,
+      padding: isWide ? 25 : 21,
       overflow: "hidden",
+      justifyContent: "space-between",
       position: "relative",
     },
     revenueTop: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      gap: 10,
-    },
-    revenueLabelGroup: {
       flexDirection: "row",
       alignItems: "center",
       gap: 11,
     },
     revenueIcon: {
-      width: 36,
-      height: 36,
+      width: 38,
+      height: 38,
       borderRadius: 11,
-      backgroundColor: colors.primary,
+      backgroundColor: "#6955A7",
       alignItems: "center",
       justifyContent: "center",
     },
+    revenueTitleGroup: {
+      flex: 1,
+      minWidth: 0,
+    },
     revenueEyebrow: {
-      color: "#FFFFFF",
       fontSize: 10,
       fontWeight: "900",
-      letterSpacing: 1.3,
+      letterSpacing: 1.4,
+      color: "#FFFFFF",
     },
     revenueCaption: {
-      color: "#BFC0CF",
       fontSize: 10,
+      color: "#C4BED9",
       marginTop: 4,
     },
-    salesCountBadge: {
-      paddingHorizontal: 10,
+    revenueStatus: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 9,
       paddingVertical: 7,
-      borderRadius: 7,
-      backgroundColor: "rgba(255,255,255,0.12)",
-      borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.10)",
+      borderRadius: 20,
+      backgroundColor: "rgba(255,255,255,0.10)",
     },
-    salesCountText: {
-      color: "#FFFFFF",
-      fontSize: 9,
+    statusDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: "#A9E5C1",
+    },
+    revenueStatusText: {
+      fontSize: 8,
       fontWeight: "900",
-      letterSpacing: 0.8,
+      letterSpacing: 0.7,
+      color: "#E7E2F4",
     },
     revenueAmount: {
       color: "#FFFFFF",
-      fontSize: isWide ? 39 : isCompact ? 27 : 33,
+      fontSize: isWide ? 38 : 34,
       fontWeight: "900",
       letterSpacing: -1.4,
       marginTop: 22,
+      maxWidth: "95%",
     },
-    revenueRule: {
-      height: 1,
-      backgroundColor: "rgba(255,255,255,0.16)",
-      marginTop: 23,
-      marginBottom: 18,
+    revenueAmountCompact: {
+      fontSize: 29,
     },
-    revenueRuleAccent: {
-      height: 2,
-      width: 46,
-      backgroundColor: colors.accent,
-      marginTop: -1,
-    },
-    metricsRow: {
+    revenueBottom: {
       flexDirection: "row",
       alignItems: "center",
-      gap: isCompact ? 8 : 17,
-      flexWrap: "wrap",
+      gap: 9,
+      marginTop: 20,
     },
-    metric: {
-      flex: 1,
-      minWidth: isCompact ? 75 : 90,
-      gap: 5,
+    revenueBottomLine: {
+      width: 28,
+      height: 3,
+      borderRadius: 2,
+      backgroundColor: "#D9B9E8",
     },
-    metricIcon: {
-      width: 25,
-      height: 25,
-      borderRadius: 7,
-      backgroundColor: "rgba(255,255,255,0.10)",
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 3,
-    },
-    metricLabel: {
-      color: "#BFC0CF",
-      fontSize: 9,
+    revenueBottomText: {
+      color: "#D2CDE0",
+      fontSize: 10,
       fontWeight: "600",
-    },
-    metricValue: {
-      color: "#FFFFFF",
-      fontSize: isCompact ? 14 : 17,
-      fontWeight: "900",
-    },
-    metricValueSmall: {
-      color: "#FFFFFF",
-      fontSize: isCompact ? 11 : 13,
-      fontWeight: "900",
-    },
-    metricDivider: {
-      width: 1,
-      height: 48,
-      backgroundColor: "rgba(255,255,255,0.17)",
     },
     revenueDecoration: {
       position: "absolute",
-      right: 35,
-      top: 70,
+      right: 20,
+      bottom: 20,
       opacity: 0.045,
       transform: [{ rotate: "-15deg" }],
     },
 
-    // Records heading
-    recordsHeading: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-end",
-      flexWrap: "wrap",
-      gap: 12,
-      marginTop: 10,
+    // Stat cards
+    statsColumn: {
+      flex: 1,
+      flexDirection: isWide ? "column" : "row",
+      gap: 10,
     },
-    recordsTitleRow: {
+    statCard: {
+      flex: 1,
+      minWidth: isCompact ? 0 : 90,
+      backgroundColor: colors.surface,
+      borderRadius: 13,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: isCompact ? 11 : 14,
+      justifyContent: "center",
       gap: 7,
-      alignSelf: "flex-start",
     },
-    sectionTitle: {
-      fontSize: 20,
+    statTop: {
+      flexDirection: isCompact ? "column" : "row",
+      alignItems: isCompact ? "flex-start" : "center",
+      gap: 7,
+    },
+    statIcon: {
+      width: 29,
+      height: 29,
+      borderRadius: 9,
+      backgroundColor: colors.accentBackground,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    statLabel: {
+      fontSize: 8,
       fontWeight: "900",
-      letterSpacing: -0.6,
+      letterSpacing: 0.7,
+      color: colors.textMuted,
+    },
+    statValue: {
+      fontSize: 23,
+      fontWeight: "900",
+      letterSpacing: -0.7,
       color: colors.text,
     },
-    titleUnderline: {
-      width: 31,
-      height: 3,
-      borderRadius: 2,
-      backgroundColor: colors.accentDark,
+    statValueSmall: {
+      fontSize: isCompact ? 12 : 17,
+      fontWeight: "900",
+      letterSpacing: -0.5,
+      color: colors.text,
     },
-    sectionSubtitle: {
-      fontSize: 11,
-      color: colors.textSecondary,
-      marginTop: 7,
+    statDescription: {
+      fontSize: 9,
+      color: colors.textMuted,
     },
-    recordCounter: {
+
+    // Records section
+    recordsSection: {
+      gap: 15,
+    },
+    recordsHeading: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 7,
-      paddingHorizontal: 11,
-      paddingVertical: 8,
-      borderRadius: 8,
-      backgroundColor: colors.accentBackground,
+      justifyContent: "space-between",
+      gap: 12,
     },
-    recordCounterText: {
-      color: colors.primary,
+    recordsHeadingLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 11,
+      flex: 1,
+      minWidth: 0,
+    },
+    sectionIcon: {
+      width: 38,
+      height: 38,
+      borderRadius: 11,
+      backgroundColor: colors.accentBackground,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: colors.accent,
+    },
+    sectionTitle: {
+      fontSize: 17,
+      fontWeight: "900",
+      letterSpacing: -0.4,
+      color: colors.text,
+    },
+    sectionSubtitle: {
       fontSize: 10,
-      fontWeight: "800",
+      color: colors.textSecondary,
+      marginTop: 4,
+    },
+    recordCounter: {
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 9,
+      backgroundColor: colors.accentBackground,
+      minWidth: 65,
+    },
+    recordCounterNumber: {
+      color: colors.primary,
+      fontSize: 15,
+      fontWeight: "900",
+    },
+    recordCounterLabel: {
+      color: colors.textMuted,
+      fontSize: 7,
+      fontWeight: "900",
+      letterSpacing: 0.8,
+      marginTop: 2,
     },
 
     // Search
@@ -744,31 +851,48 @@ function createStyles(
       paddingVertical: 12,
       outlineStyle: "none",
     } as any,
+    resultsHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 2,
+    },
+    resultsLabel: {
+      fontSize: 9,
+      fontWeight: "900",
+      letterSpacing: 1.2,
+      color: colors.textSecondary,
+    },
+    resultsCount: {
+      fontSize: 9,
+      color: colors.textMuted,
+    },
 
-    // Sales list
+    // Transaction cards
     salesList: {
-      gap: 12,
+      gap: 11,
     },
     saleCard: {
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 14,
+      borderRadius: 13,
       overflow: "hidden",
     },
     saleSummary: {
       flexDirection: "row",
       alignItems: "center",
-      padding: isWide ? 18 : 12,
-      gap: isWide ? 15 : 9,
+      padding: isWide ? 17 : 11,
+      gap: isWide ? 14 : 8,
+      minHeight: 82,
     },
     saleSummaryExpanded: {
       backgroundColor: colors.accentBackground,
     },
     dateBlock: {
-      width: isCompact ? 43 : 49,
-      height: 54,
-      borderRadius: 10,
+      width: isCompact ? 41 : 48,
+      height: 53,
+      borderRadius: 9,
       backgroundColor: colors.accentBackground,
       borderWidth: 1,
       borderColor: colors.accent,
@@ -782,9 +906,9 @@ function createStyles(
       color: colors.primary,
     },
     dateMonth: {
-      fontSize: 9,
+      fontSize: 8,
       fontWeight: "900",
-      letterSpacing: 1,
+      letterSpacing: 0.8,
       color: colors.textSecondary,
       marginTop: 2,
     },
@@ -800,7 +924,7 @@ function createStyles(
       gap: 7,
     },
     invoiceNumber: {
-      fontSize: isCompact ? 11 : 13,
+      fontSize: isCompact ? 10 : 12,
       fontWeight: "900",
       color: colors.text,
     },
@@ -820,9 +944,9 @@ function createStyles(
       backgroundColor: colors.success,
     },
     paidText: {
-      fontSize: 8,
+      fontSize: 7,
       fontWeight: "900",
-      letterSpacing: 0.5,
+      letterSpacing: 0.4,
       color: colors.success,
     },
     saleMeta: {
@@ -845,31 +969,35 @@ function createStyles(
     saleAmount: {
       alignItems: "flex-end",
       gap: 5,
+      maxWidth: isCompact ? 88 : 145,
     },
     amountCaption: {
       color: colors.textMuted,
-      fontSize: 8,
+      fontSize: 7,
       fontWeight: "900",
       letterSpacing: 0.8,
     },
     amountValue: {
       color: colors.primary,
-      fontSize: isCompact ? 10 : 14,
+      fontSize: isCompact ? 9 : 13,
       fontWeight: "900",
     },
     expandButton: {
-      width: 28,
-      height: 28,
+      width: 29,
+      height: 29,
       borderRadius: 8,
       backgroundColor: colors.background,
       alignItems: "center",
       justifyContent: "center",
     },
+    expandButtonActive: {
+      backgroundColor: colors.surface,
+    },
 
-    // Expanded invoice
+    // Invoice details
     details: {
-      padding: isWide ? 21 : 13,
-      paddingTop: 18,
+      padding: isWide ? 20 : 12,
+      paddingTop: 17,
       backgroundColor: colors.background,
       borderTopWidth: 1,
       borderTopColor: colors.border,
@@ -880,7 +1008,7 @@ function createStyles(
       alignItems: "center",
       flexWrap: "wrap",
       gap: 12,
-      marginBottom: 19,
+      marginBottom: 16,
     },
     detailsTitleGroup: {
       flex: 1,
@@ -888,7 +1016,7 @@ function createStyles(
     },
     detailsEyebrow: {
       color: colors.primary,
-      fontSize: 9,
+      fontSize: 8,
       fontWeight: "900",
       letterSpacing: 1.4,
       marginBottom: 5,
@@ -900,19 +1028,26 @@ function createStyles(
     },
     detailsDate: {
       color: colors.textMuted,
-      fontSize: 10,
+      fontSize: 9,
       marginTop: 5,
+    },
+    itemsPanel: {
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: isCompact ? 8 : 12,
     },
     tableHeader: {
       flexDirection: "row",
       alignItems: "center",
-      paddingBottom: 10,
+      paddingVertical: 11,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
-      gap: 7,
+      gap: 6,
     },
     tableLabel: {
-      fontSize: 8,
+      fontSize: 7,
       fontWeight: "900",
       letterSpacing: 0.6,
       color: colors.textMuted,
@@ -920,48 +1055,54 @@ function createStyles(
     tableRow: {
       flexDirection: "row",
       alignItems: "center",
-      paddingVertical: 13,
+      paddingVertical: 12,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
-      gap: 7,
+      gap: 6,
     },
     lastTableRow: {
       borderBottomWidth: 0,
     },
+    productColumn: {
+      flex: 2,
+      minWidth: 0,
+    },
     productName: {
-      fontSize: 10,
+      fontSize: isCompact ? 9 : 10,
       fontWeight: "800",
       color: colors.text,
     },
     unitPrice: {
-      fontSize: 9,
+      fontSize: 8,
       color: colors.textMuted,
       marginTop: 4,
     },
     variantContainer: {
       flex: 1,
+      minWidth: 0,
       gap: 3,
     },
     variantText: {
-      fontSize: 10,
+      fontSize: 9,
       fontWeight: "700",
       color: colors.text,
     },
     variantColor: {
-      fontSize: 9,
+      fontSize: 8,
       color: colors.textSecondary,
     },
     quantityText: {
       width: 34,
       textAlign: "center",
-      fontSize: 11,
+      fontSize: 10,
       fontWeight: "800",
       color: colors.text,
     },
     itemAmount: {
       flex: 1,
+      minWidth: 0,
       textAlign: "right",
-      fontSize: 10,
+      fontSize: isCompact ? 8 : 10,
       fontWeight: "800",
       color: colors.text,
     },
@@ -969,8 +1110,8 @@ function createStyles(
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      paddingTop: 16,
-      marginTop: 4,
+      paddingTop: 15,
+      marginTop: 13,
       borderTopWidth: 1,
       borderTopColor: colors.border,
     },
@@ -993,7 +1134,7 @@ function createStyles(
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      marginTop: 16,
+      marginTop: 15,
       paddingTop: 12,
       borderTopWidth: 1,
       borderStyle: "dashed",
@@ -1016,16 +1157,16 @@ function createStyles(
     emptyState: {
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderRadius: 15,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: colors.border,
-      paddingVertical: 49,
+      paddingVertical: 48,
       paddingHorizontal: 22,
     },
     emptyIcon: {
-      width: 65,
-      height: 65,
-      borderRadius: 21,
+      width: 64,
+      height: 64,
+      borderRadius: 20,
       backgroundColor: colors.accentBackground,
       borderWidth: 1,
       borderColor: colors.accent,
@@ -1070,7 +1211,7 @@ function createStyles(
       justifyContent: "center",
       gap: 9,
       paddingTop: 19,
-      marginTop: 12,
+      marginTop: 5,
       borderTopWidth: 1,
       borderTopColor: colors.border,
     },

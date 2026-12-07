@@ -29,7 +29,13 @@ const STITCHES = 5;
 export default function ProductsScreen() {
   const { width } = useWindowDimensions();
   const [isWide, setIsWide] = useState(false);
+  const [hasMounted, setHasMounted] = useState(false);
   const { colors } = useAppTheme();
+
+  useEffect(() => {
+    setIsWide(width >= 900);
+    setHasMounted(true);
+  }, [width]);
 
   const {
     products,
@@ -176,9 +182,14 @@ export default function ProductsScreen() {
   ];
 
   // Roughly one awning stripe per 40px of available width
+  const awningWidth = hasMounted ? width : 375;
+
   const awningStripes = Math.min(
     40,
-    Math.max(8, Math.floor((isWide ? width - 320 : width - 36) / 40)),
+    Math.max(
+      8,
+      Math.floor((isWide ? awningWidth - 320 : awningWidth - 36) / 40),
+    ),
   );
 
   const patchPadding = isWide ? 26 : 16;

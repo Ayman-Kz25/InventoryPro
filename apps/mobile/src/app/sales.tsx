@@ -17,10 +17,12 @@ import {
   Package,
   CheckCircle2,
   Shirt,
-  ArrowRight,
+  ArrowUpRight,
   X,
   CreditCard,
-  ClipboardList,
+  ShoppingBag,
+  Sparkles,
+  ScanLine,
 } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
@@ -32,16 +34,13 @@ import Sidebar from "../components/Sidebar";
 
 import type { SaleCartItem } from "../types/sale";
 
-const formatPrice = (amount: number) => `Rs. ${amount.toLocaleString("en-PK")}`;
-
-const cartKey = (productId: number, variantId: number) =>
-  `${productId}-${variantId}`;
-
-const INDIGO = "#5B4BC4";
-const INDIGO_DARK = "#40338F";
-const LAVENDER = "#CDBBF5";
-const LAVENDER_SOFT = "#F1ECFC";
-const INK = "#28243B";
+const INDIGO = "#5141A5";
+const DEEP = "#292044";
+const PURPLE = "#8873D5";
+const LILAC = "#E9E1FF";
+const PALE = "#F6F3FF";
+const INK = "#29243A";
+const MUTED = "#89849A";
 
 const SWATCHES: Record<string, string> = {
   white: "#FFFFFF",
@@ -56,12 +55,18 @@ const SWATCHES: Record<string, string> = {
   yellow: "#F2D24B",
   cream: "#F5EBD8",
   beige: "#E5D3B3",
+  green: "#4F9B72",
+  brown: "#936B4B",
+  orange: "#E58B3D",
 };
+
+const formatPrice = (amount: number) => `Rs. ${amount.toLocaleString("en-PK")}`;
+
+const cartKey = (productId: number, variantId: number) =>
+  `${productId}-${variantId}`;
 
 export default function SalesScreen() {
   const { width } = useWindowDimensions();
-
-  // Keep the server render and first browser render consistent.
   const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
@@ -128,7 +133,6 @@ export default function SalesScreen() {
   );
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
-
   const currentStep = lastInvoice ? 3 : cart.length > 0 ? 2 : 1;
 
   function categoryTone(category: string) {
@@ -140,7 +144,7 @@ export default function SalesScreen() {
       case "girls":
         return colors.warning;
       default:
-        return INDIGO;
+        return PURPLE;
     }
   }
 
@@ -192,7 +196,6 @@ export default function SalesScreen() {
           }
 
           const product = products.find((entry) => entry.id === productId);
-
           const variant = product?.variants.find(
             (entry) => entry.id === variantId,
           );
@@ -251,127 +254,165 @@ export default function SalesScreen() {
           subtitle="Create a sale, manage your basket, and complete checkout."
         />
 
-        {!isWide && <Sidebar activePage="Sales" isWide={isWide} />}
+        {!isWide && <Sidebar activePage="Sales" isWide={false} />}
 
-        {/* Sales workspace heading */}
-        <View style={styles.pageIntro}>
-          <View style={styles.introCopy}>
-            <View style={styles.introEyebrow}>
-              <View style={styles.introEyebrowDot} />
-              <Text style={styles.introEyebrowText}>SALES COUNTER</Text>
+        {/* Transaction hero */}
+        <View style={styles.hero}>
+          <View style={styles.heroTop}>
+            <View style={styles.heroEyebrow}>
+              <View style={styles.liveDot} />
+              <Text style={styles.heroEyebrowText}>
+                INVENTORYPRO / POINT OF SALE
+              </Text>
             </View>
 
-            <Text style={styles.pageTitle}>Create a new sale</Text>
-            <Text style={styles.pageDescription}>
-              Follow the steps below to add products and check out your order.
-            </Text>
+            <View style={styles.heroBadge}>
+              <ScanLine size={13} color="#E5DFFF" />
+              <Text style={styles.heroBadgeText}>
+                {lastInvoice ? "ORDER COMPLETE" : "NEW TRANSACTION"}
+              </Text>
+            </View>
           </View>
 
-          <View style={styles.orderStatus}>
-            <View
-              style={[
-                styles.statusDot,
-                lastInvoice && styles.statusDotComplete,
-              ]}
-            />
-            <Text style={styles.orderStatusText}>
-              {lastInvoice ? "COMPLETED" : "NEW ORDER"}
-            </Text>
+          <View style={styles.heroMain}>
+            <View style={styles.heroCopy}>
+              <Text style={styles.heroKicker}>THE SALES STUDIO</Text>
+              <Text style={styles.heroTitle}>
+                {lastInvoice ? "Sale completed." : "Make it a sale."}
+              </Text>
+              <Text style={styles.heroDescription}>
+                Build your customer's order, one garment at a time.
+              </Text>
+            </View>
+
+            <View style={styles.heroGraphic}>
+              <View style={styles.graphicCircleLarge} />
+              <View style={styles.graphicCircleSmall} />
+              <ShoppingBag size={43} color="#FFFFFF" strokeWidth={1.25} />
+              <Text style={styles.graphicNumber}>01</Text>
+            </View>
+          </View>
+
+          <View style={styles.heroBottom}>
+            <Text style={styles.heroBottomLabel}>CURRENT ORDER</Text>
+            <View style={styles.heroBottomRight}>
+              <Text style={styles.heroBottomValue}>
+                {totalItems.toString().padStart(2, "0")}
+              </Text>
+              <Text style={styles.heroBottomUnit}>PIECES</Text>
+              <View style={styles.heroBottomDivider} />
+              <Text style={styles.heroBottomValue}>
+                {formatPrice(cartTotal)}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {/* Three clear checkout steps */}
-        <View style={styles.stepsCard}>
-          <StepItem
-            number="01"
-            label="Select products"
-            active={currentStep === 1}
-            complete={currentStep > 1}
-            styles={styles}
-          />
+        {/* Step navigation */}
+        <View style={styles.stepBar}>
+          {[
+            { number: "01", label: "Select garments" },
+            { number: "02", label: "Review basket" },
+            { number: "03", label: "Complete sale" },
+          ].map((step, index) => {
+            const active = currentStep === index + 1;
+            const complete = currentStep > index + 1;
 
-          <View style={styles.stepConnector} />
+            return (
+              <View key={step.number} style={styles.stepItem}>
+                <View
+                  style={[
+                    styles.stepNumber,
+                    active && styles.stepNumberActive,
+                    complete && styles.stepNumberComplete,
+                  ]}
+                >
+                  {complete ? (
+                    <CheckCircle2 size={15} color="#FFFFFF" />
+                  ) : (
+                    <Text
+                      style={[
+                        styles.stepNumberText,
+                        active && styles.stepNumberTextActive,
+                      ]}
+                    >
+                      {step.number}
+                    </Text>
+                  )}
+                </View>
 
-          <StepItem
-            number="02"
-            label="Review basket"
-            active={currentStep === 2}
-            complete={currentStep === 3}
-            styles={styles}
-          />
+                <Text
+                  style={[
+                    styles.stepLabel,
+                    active && styles.stepLabelActive,
+                    complete && styles.stepLabelComplete,
+                  ]}
+                >
+                  {step.label}
+                </Text>
 
-          <View style={styles.stepConnector} />
-
-          <StepItem
-            number="03"
-            label="Complete sale"
-            active={currentStep === 3}
-            complete={false}
-            styles={styles}
-          />
+                {index !== 2 && <View style={styles.stepConnector} />}
+              </View>
+            );
+          })}
         </View>
 
         {/* Main workspace */}
         <View style={styles.workspace}>
-          {/* Product selection */}
+          {/* Catalogue */}
           <View style={styles.catalogue}>
             <View style={styles.sectionHeading}>
-              <View style={styles.sectionHeadingIcon}>
-                <Package size={19} color={INDIGO} />
-              </View>
-
-              <View style={styles.sectionHeadingCopy}>
-                <Text style={styles.stepLabel}>STEP 01</Text>
-                <Text style={styles.sectionTitle}>Select products</Text>
+              <View>
+                <Text style={styles.sectionOverline}>01 / THE COLLECTION</Text>
+                <Text style={styles.sectionTitle}>Choose your pieces</Text>
                 <Text style={styles.sectionDescription}>
-                  Search for a garment, then choose its size and colour.
+                  Find a garment, then select its size and colour.
                 </Text>
               </View>
 
-              <View style={styles.countBadge}>
-                <Text style={styles.countNumber}>
-                  {filteredProducts.length}
+              <View style={styles.catalogueCount}>
+                <Text style={styles.catalogueCountNumber}>
+                  {filteredProducts.length.toString().padStart(2, "0")}
                 </Text>
-                <Text style={styles.countLabel}>FOUND</Text>
+                <Text style={styles.catalogueCountLabel}>ITEMS</Text>
               </View>
             </View>
 
-            {/* Search */}
             <View style={styles.searchBox}>
-              <Search size={19} color={colors.textMuted} />
-
+              <Search size={18} color={PURPLE} />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="Search product, size or colour..."
+                placeholder="Search garments, sizes, colours..."
                 placeholderTextColor={colors.textMuted}
                 style={styles.searchInput}
               />
-
-              {search.length > 0 && (
-                <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                  <X size={17} color={colors.textMuted} />
+              {!!search && (
+                <Pressable
+                  onPress={() => setSearch("")}
+                  hitSlop={10}
+                  style={styles.searchClear}
+                >
+                  <X size={16} color={colors.textMuted} />
                 </Pressable>
               )}
             </View>
 
-            <View style={styles.catalogueInfo}>
-              <Text style={styles.catalogueInfoText}>
-                {search
-                  ? `SEARCH RESULTS (${filteredProducts.length})`
-                  : "AVAILABLE PRODUCTS"}
+            <View style={styles.catalogueToolbar}>
+              <Text style={styles.catalogueToolbarTitle}>
+                {search ? "MATCHING RESULTS" : "IN YOUR INVENTORY"}
               </Text>
-              <Text style={styles.catalogueInfoHint}>
-                Tap an option to add it
+              <Text style={styles.catalogueToolbarHint}>
+                Tap a variant to add
               </Text>
             </View>
 
             {filteredProducts.length === 0 ? (
               <View style={styles.emptyProducts}>
-                <View style={styles.emptyIcon}>
-                  <Shirt size={27} color={INDIGO} />
+                <View style={styles.emptyIllustration}>
+                  <Shirt size={32} color={PURPLE} strokeWidth={1.3} />
                 </View>
-                <Text style={styles.emptyTitle}>No products found</Text>
+                <Text style={styles.emptyTitle}>Nothing on this rack.</Text>
                 <Text style={styles.emptyDescription}>
                   Try another product name, size, or colour.
                 </Text>
@@ -380,13 +421,13 @@ export default function SalesScreen() {
                     onPress={() => setSearch("")}
                     style={styles.clearSearchButton}
                   >
-                    <Text style={styles.clearSearchText}>Clear search</Text>
+                    <Text style={styles.clearSearchText}>Reset search</Text>
                   </Pressable>
                 )}
               </View>
             ) : (
               <View style={styles.productList}>
-                {filteredProducts.map((product) => {
+                {filteredProducts.map((product, index) => {
                   const tone = categoryTone(product.category);
 
                   const availableUnits = product.variants.reduce(
@@ -400,117 +441,132 @@ export default function SalesScreen() {
 
                   return (
                     <View key={product.id} style={styles.productCard}>
-                      <View style={styles.productHeader}>
-                        <View
-                          style={[
-                            styles.productIcon,
-                            { backgroundColor: `${tone}18` },
-                          ]}
-                        >
-                          <Shirt size={22} color={tone} />
-                        </View>
+                      <View
+                        style={[
+                          styles.productAccent,
+                          { backgroundColor: tone },
+                        ]}
+                      />
 
-                        <View style={styles.productIdentity}>
-                          <View style={styles.productNameRow}>
-                            <Text style={styles.productName}>
-                              {product.name}
+                      <View style={styles.productCardContent}>
+                        <View style={styles.productTop}>
+                          <View
+                            style={[
+                              styles.productIndex,
+                              { backgroundColor: `${tone}16` },
+                            ]}
+                          >
+                            <Text
+                              style={[styles.productIndexText, { color: tone }]}
+                            >
+                              {(index + 1).toString().padStart(2, "0")}
                             </Text>
-                            {productCartQuantity > 0 && (
-                              <View style={styles.selectedBadge}>
-                                <CheckCircle2 size={11} color={INDIGO} />
-                                <Text style={styles.selectedBadgeText}>
-                                  {productCartQuantity} added
-                                </Text>
-                              </View>
-                            )}
                           </View>
 
-                          <Text style={styles.productCategory}>
-                            {product.category}
+                          <View style={styles.productIdentity}>
+                            <View style={styles.productNameRow}>
+                              <Text style={styles.productName}>
+                                {product.name}
+                              </Text>
+                              {productCartQuantity > 0 && (
+                                <View style={styles.addedBadge}>
+                                  <CheckCircle2 size={11} color={INDIGO} />
+                                  <Text style={styles.addedBadgeText}>
+                                    {productCartQuantity} in order
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
+                            <Text style={styles.productCategory}>
+                              {product.category}
+                            </Text>
+                          </View>
+
+                          <View style={styles.productPrice}>
+                            <Text style={styles.productPriceLabel}>PRICE</Text>
+                            <Text style={styles.productPriceValue}>
+                              {formatPrice(product.price)}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.variantHeading}>
+                          <Text style={styles.variantHeadingLabel}>
+                            AVAILABLE VARIANTS
+                          </Text>
+                          <Text style={styles.variantStock}>
+                            {availableUnits} in stock
                           </Text>
                         </View>
 
-                        <View style={styles.productPriceBlock}>
-                          <Text style={styles.priceCaption}>UNIT PRICE</Text>
-                          <Text style={styles.productPrice}>
-                            {formatPrice(product.price)}
+                        {product.variants.length === 0 ? (
+                          <Text style={styles.noVariants}>
+                            No variants available for this product.
                           </Text>
-                        </View>
-                      </View>
+                        ) : (
+                          <View style={styles.variantGrid}>
+                            {product.variants.map((variant) => {
+                              const inCart = cart.find(
+                                (item) =>
+                                  item.productId === product.id &&
+                                  item.variantId === variant.id,
+                              );
 
-                      <View style={styles.variantHeading}>
-                        <Text style={styles.variantHeadingText}>
-                          CHOOSE SIZE & COLOUR
-                        </Text>
-                        <Text style={styles.variantHeadingHint}>
-                          {availableUnits} available
-                        </Text>
-                      </View>
+                              const unavailable =
+                                variant.quantity <= 0 ||
+                                (inCart?.quantity ?? 0) >= variant.quantity;
 
-                      {product.variants.length === 0 ? (
-                        <Text style={styles.noVariants}>
-                          No variants available for this product.
-                        </Text>
-                      ) : (
-                        <View style={styles.variantList}>
-                          {product.variants.map((variant) => {
-                            const inCart = cart.find(
-                              (item) =>
-                                item.productId === product.id &&
-                                item.variantId === variant.id,
-                            );
-
-                            const unavailable =
-                              variant.quantity <= 0 ||
-                              (inCart?.quantity ?? 0) >= variant.quantity;
-
-                            return (
-                              <Pressable
-                                key={cartKey(product.id, variant.id)}
-                                disabled={unavailable}
-                                onPress={() =>
-                                  addToCart(product.id, variant.id)
-                                }
-                                style={[
-                                  styles.variantOption,
-                                  !!inCart && styles.variantSelected,
-                                  unavailable && styles.variantUnavailable,
-                                ]}
-                              >
-                                <View
+                              return (
+                                <Pressable
+                                  key={cartKey(product.id, variant.id)}
+                                  disabled={unavailable}
+                                  onPress={() =>
+                                    addToCart(product.id, variant.id)
+                                  }
                                   style={[
-                                    styles.variantSwatch,
-                                    {
-                                      backgroundColor: swatchColor(
-                                        variant.color,
-                                      ),
-                                    },
+                                    styles.variantOption,
+                                    !!inCart && styles.variantOptionSelected,
+                                    unavailable && styles.variantOptionDisabled,
                                   ]}
-                                />
-
-                                <View style={styles.variantInfo}>
-                                  <Text style={styles.variantSize}>
-                                    Size {variant.size}
-                                  </Text>
-                                  <Text style={styles.variantColor}>
-                                    {variant.color}
-                                  </Text>
-                                </View>
-
-                                <View style={styles.variantAction}>
-                                  {inCart ? (
-                                    <Text style={styles.variantQuantity}>
-                                      {inCart.quantity}
+                                >
+                                  <View
+                                    style={[
+                                      styles.variantSwatch,
+                                      {
+                                        backgroundColor: swatchColor(
+                                          variant.color,
+                                        ),
+                                      },
+                                    ]}
+                                  />
+                                  <View style={styles.variantCopy}>
+                                    <Text style={styles.variantSize}>
+                                      {variant.size}
                                     </Text>
-                                  ) : (
-                                    <Plus size={15} color={INDIGO} />
-                                  )}
-                                </View>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      )}
+                                    <Text style={styles.variantColor}>
+                                      {variant.color}
+                                    </Text>
+                                  </View>
+                                  <View
+                                    style={[
+                                      styles.variantAction,
+                                      !!inCart && styles.variantActionSelected,
+                                    ]}
+                                  >
+                                    {inCart ? (
+                                      <Text style={styles.variantQuantity}>
+                                        {inCart.quantity}
+                                      </Text>
+                                    ) : (
+                                      <Plus size={14} color={INDIGO} />
+                                    )}
+                                  </View>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        )}
+                      </View>
                     </View>
                   );
                 })}
@@ -518,62 +574,61 @@ export default function SalesScreen() {
             )}
           </View>
 
-          {/* Basket and checkout */}
+          {/* Checkout */}
           <View style={styles.checkoutColumn}>
             <View style={styles.sectionHeading}>
-              <View style={styles.sectionHeadingIcon}>
-                <ShoppingCart size={19} color={INDIGO} />
+              <View>
+                <Text style={styles.sectionOverline}>02 / YOUR ORDER</Text>
+                <Text style={styles.sectionTitle}>The basket</Text>
+                <Text style={styles.sectionDescription}>
+                  Your selected garments, ready for checkout.
+                </Text>
               </View>
 
-              <View style={styles.sectionHeadingCopy}>
-                <Text style={styles.stepLabel}>STEP 02</Text>
-                <Text style={styles.sectionTitle}>Review basket</Text>
-                <Text style={styles.sectionDescription}>
-                  Check quantities and order total before payment.
-                </Text>
+              <View style={styles.basketCount}>
+                <ShoppingCart size={16} color={INDIGO} />
+                <Text style={styles.basketCountText}>{totalItems}</Text>
               </View>
             </View>
 
             <View style={styles.checkoutCard}>
-              <View style={styles.basketHeader}>
+              <View style={styles.checkoutCardTop}>
                 <View>
-                  <Text style={styles.basketTitle}>Your order</Text>
-                  <Text style={styles.basketSubtitle}>
-                    {cartDetails.length}{" "}
-                    {cartDetails.length === 1 ? "selection" : "selections"}
-                  </Text>
+                  <Text style={styles.checkoutCardOverline}>ORDER DETAILS</Text>
+                  <Text style={styles.checkoutCardTitle}>Your selection</Text>
                 </View>
+                <View style={styles.checkoutCardIcon}>
+                  <ShoppingBag size={20} color={INDIGO} />
+                </View>
+              </View>
 
-                <View style={styles.basketIcon}>
-                  <ShoppingCart size={19} color={INDIGO} />
-                  <View style={styles.basketIconCount}>
-                    <Text style={styles.basketIconCountText}>{totalItems}</Text>
-                  </View>
-                </View>
+              <View style={styles.checkoutMeta}>
+                <Text style={styles.checkoutMetaLabel}>SELECTED VARIANTS</Text>
+                <Text style={styles.checkoutMetaValue}>
+                  {cartDetails.length.toString().padStart(2, "0")}
+                </Text>
               </View>
 
               {cartDetails.length === 0 ? (
                 <View style={styles.emptyCart}>
-                  <View style={styles.emptyCartIcon}>
-                    <ClipboardList size={25} color={INDIGO} />
+                  <View style={styles.emptyCartGraphic}>
+                    <ShoppingCart size={27} color={PURPLE} strokeWidth={1.3} />
                   </View>
-                  <Text style={styles.emptyCartTitle}>
-                    Your basket is empty
-                  </Text>
+                  <Text style={styles.emptyCartTitle}>A fresh start.</Text>
                   <Text style={styles.emptyCartDescription}>
-                    Start by selecting a product and tapping one of its size and
-                    colour options.
+                    Your basket is waiting. Add a garment from the collection to
+                    begin.
                   </Text>
                   <View style={styles.emptyCartHint}>
-                    <ArrowRight size={13} color={INDIGO} />
+                    <ArrowUpRight size={14} color={PURPLE} />
                     <Text style={styles.emptyCartHintText}>
-                      Your selections will appear here
+                      Pick a size to get started
                     </Text>
                   </View>
                 </View>
               ) : (
                 <View style={styles.cartItems}>
-                  {cartDetails.map((item) => (
+                  {cartDetails.map((item, index) => (
                     <View
                       key={cartKey(item.productId, item.variantId)}
                       style={styles.cartItem}
@@ -586,8 +641,7 @@ export default function SalesScreen() {
                               { backgroundColor: swatchColor(item.color) },
                             ]}
                           />
-
-                          <View style={styles.cartItemInfo}>
+                          <View style={styles.cartItemCopy}>
                             <Text style={styles.cartProductName}>
                               {item.productName}
                             </Text>
@@ -595,17 +649,16 @@ export default function SalesScreen() {
                               Size {item.size} · {item.color}
                             </Text>
                             <Text style={styles.cartUnitPrice}>
-                              {formatPrice(item.unitPrice)} each
+                              {formatPrice(item.unitPrice)} per piece
                             </Text>
                           </View>
                         </View>
-
                         <Text style={styles.cartSubtotal}>
                           {formatPrice(item.subtotal)}
                         </Text>
                       </View>
 
-                      <View style={styles.cartItemBottom}>
+                      <View style={styles.cartItemControls}>
                         <View style={styles.quantityControls}>
                           <Pressable
                             onPress={() =>
@@ -613,13 +666,11 @@ export default function SalesScreen() {
                             }
                             style={styles.quantityButton}
                           >
-                            <Minus size={13} color={colors.text} />
+                            <Minus size={13} color={INK} />
                           </Pressable>
-
                           <Text style={styles.quantityValue}>
                             {item.quantity}
                           </Text>
-
                           <Pressable
                             disabled={item.quantity >= item.available}
                             onPress={() =>
@@ -631,7 +682,7 @@ export default function SalesScreen() {
                                 styles.disabledControl,
                             ]}
                           >
-                            <Plus size={13} color={colors.text} />
+                            <Plus size={13} color={INK} />
                           </Pressable>
                         </View>
 
@@ -650,52 +701,57 @@ export default function SalesScreen() {
                 </View>
               )}
 
-              <View style={styles.orderSummary}>
+              <View style={styles.summary}>
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryLabel}>Total pieces</Text>
                   <Text style={styles.summaryValue}>{totalItems}</Text>
                 </View>
-
                 <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Selected options</Text>
+                  <Text style={styles.summaryLabel}>Different variants</Text>
                   <Text style={styles.summaryValue}>{cartDetails.length}</Text>
                 </View>
               </View>
 
-              {/* Payment */}
-              <View style={styles.paymentBlock}>
-                <View style={styles.paymentHeader}>
+              {/* Total panel */}
+              <View style={styles.totalPanel}>
+                <View style={styles.totalPanelTop}>
                   <View>
-                    <Text style={styles.paymentEyebrow}>AMOUNT TO COLLECT</Text>
-                    <Text style={styles.paymentCaption}>Order total</Text>
+                    <Text style={styles.totalOverline}>TOTAL TO COLLECT</Text>
+                    <Text style={styles.totalCaption}>Order amount</Text>
                   </View>
-
-                  <View style={styles.paymentIcon}>
+                  <View style={styles.totalIcon}>
                     <CreditCard size={19} color="#FFFFFF" />
                   </View>
                 </View>
 
                 <Text
-                  style={styles.paymentAmount}
+                  style={styles.totalAmount}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
                   {formatPrice(cartTotal)}
                 </Text>
 
-                <View style={styles.paymentDivider} />
+                <View style={styles.totalRule} />
 
-                <View style={styles.paymentFooter}>
-                  <Text style={styles.paymentFooterText}>
-                    {totalItems} {totalItems === 1 ? "item" : "items"} in order
+                <View style={styles.totalFooter}>
+                  <Text style={styles.totalFooterText}>
+                    {totalItems} {totalItems === 1 ? "piece" : "pieces"} in this
+                    order
                   </Text>
-                  <Text style={styles.paymentCurrency}>PKR</Text>
+                  <Text style={styles.totalCurrency}>PKR</Text>
                 </View>
               </View>
 
               {/* Complete sale */}
               <View style={styles.completeSection}>
-                <Text style={styles.completeStepLabel}>STEP 03</Text>
+                <View style={styles.completeHeading}>
+                  <View>
+                    <Text style={styles.completeOverline}>03 / FINAL STEP</Text>
+                    <Text style={styles.completeTitle}>Ready to close?</Text>
+                  </View>
+                  <Sparkles size={18} color={PURPLE} />
+                </View>
 
                 <Pressable
                   disabled={cart.length === 0}
@@ -712,9 +768,8 @@ export default function SalesScreen() {
                       Confirm order and update stock
                     </Text>
                   </View>
-
                   <View style={styles.completeButtonIcon}>
-                    <ArrowRight size={18} color={INDIGO_DARK} />
+                    <ArrowUpRight size={20} color={DEEP} />
                   </View>
                 </Pressable>
               </View>
@@ -731,19 +786,15 @@ export default function SalesScreen() {
                   ) : (
                     <Package size={19} color={colors.danger} />
                   )}
-
                   <View style={styles.messageContent}>
                     <Text
                       style={[
                         styles.messageText,
-                        {
-                          color: lastInvoice ? colors.success : colors.danger,
-                        },
+                        { color: lastInvoice ? colors.success : colors.danger },
                       ]}
                     >
                       {message}
                     </Text>
-
                     {!!lastInvoice && (
                       <Text style={styles.invoiceNumber}>
                         Invoice: {lastInvoice}
@@ -757,66 +808,22 @@ export default function SalesScreen() {
             <View style={styles.stockNote}>
               <CheckCircle2 size={15} color={colors.success} />
               <Text style={styles.stockNoteText}>
-                Stock quantities update automatically after a successful sale.
+                Inventory updates automatically after a successful sale.
               </Text>
             </View>
           </View>
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerBrand}>INVENTORYPRO</Text>
-          <Text style={styles.footerText}>SALES MANAGEMENT</Text>
+          <View style={styles.footerBrandRow}>
+            <View style={styles.footerMark}>
+              <Shirt size={13} color={PURPLE} />
+            </View>
+            <Text style={styles.footerBrand}>INVENTORYPRO</Text>
+          </View>
+          <Text style={styles.footerText}>THE SALES STUDIO · 01</Text>
         </View>
       </ScrollView>
-    </View>
-  );
-}
-
-function StepItem({
-  number,
-  label,
-  active,
-  complete,
-  styles,
-}: {
-  number: string;
-  label: string;
-  active: boolean;
-  complete: boolean;
-  styles: ReturnType<typeof createStyles>;
-}) {
-  return (
-    <View style={styles.stepItem}>
-      <View
-        style={[
-          styles.stepNumber,
-          active && styles.stepNumberActive,
-          complete && styles.stepNumberComplete,
-        ]}
-      >
-        {complete ? (
-          <CheckCircle2 size={16} color="#FFFFFF" />
-        ) : (
-          <Text
-            style={[
-              styles.stepNumberText,
-              active && styles.stepNumberTextActive,
-            ]}
-          >
-            {number}
-          </Text>
-        )}
-      </View>
-
-      <Text
-        style={[
-          styles.stepText,
-          active && styles.stepTextActive,
-          complete && styles.stepTextComplete,
-        ]}
-      >
-        {label}
-      </Text>
     </View>
   );
 }
@@ -836,107 +843,185 @@ function createStyles(
       minWidth: 0,
     },
     content: {
-      paddingTop: 25,
+      paddingTop: 24,
       paddingBottom: 55,
-      paddingHorizontal: isWide ? 42 : 18,
+      paddingHorizontal: isWide ? 34 : 16,
       width: "100%",
-      maxWidth: 1480,
+      maxWidth: 1550,
       alignSelf: "center",
+      gap: 23,
     },
 
-    // Page introduction
-    pageIntro: {
+    // Hero
+    hero: {
+      backgroundColor: DEEP,
+      borderRadius: 22,
+      padding: isWide ? 27 : 20,
+      overflow: "hidden",
+    },
+    heroTop: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       flexWrap: "wrap",
-      gap: 14,
+      gap: 10,
     },
-    introCopy: {
-      flex: 1,
-      minWidth: 220,
-    },
-    introEyebrow: {
+    heroEyebrow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 7,
-      marginBottom: 7,
+      gap: 8,
     },
-    introEyebrowDot: {
+    liveDot: {
       width: 7,
       height: 7,
       borderRadius: 5,
-      backgroundColor: INDIGO,
+      backgroundColor: "#B9A6FF",
     },
-    introEyebrowText: {
-      color: INDIGO,
+    heroEyebrowText: {
+      color: "#BFB4E8",
       fontSize: 9,
-      fontWeight: "900",
-      letterSpacing: 1.6,
+      fontWeight: "800",
+      letterSpacing: 1.5,
     },
-    pageTitle: {
-      color: colors.text,
-      fontSize: isWide ? 27 : 23,
-      fontWeight: "900",
-      letterSpacing: -0.8,
-    },
-    pageDescription: {
-      color: colors.textSecondary,
-      fontSize: 11,
-      lineHeight: 17,
-      marginTop: 5,
-    },
-    orderStatus: {
+    heroBadge: {
       flexDirection: "row",
       alignItems: "center",
       gap: 7,
-      paddingHorizontal: 12,
-      paddingVertical: 9,
       borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 30,
-      backgroundColor: colors.surface,
+      borderColor: "#FFFFFF30",
+      backgroundColor: "#FFFFFF10",
+      paddingHorizontal: 11,
+      paddingVertical: 8,
+      borderRadius: 20,
     },
-    statusDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 5,
-      backgroundColor: "#A58ADE",
-    },
-    statusDotComplete: {
-      backgroundColor: colors.success,
-    },
-    orderStatusText: {
-      color: colors.textSecondary,
+    heroBadgeText: {
+      color: "#E5DFFF",
       fontSize: 8,
       fontWeight: "900",
       letterSpacing: 0.8,
     },
-
-    // Progress steps
-    stepsCard: {
+    heroMain: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: colors.surface,
+      justifyContent: "space-between",
+      minHeight: isWide ? 155 : 140,
+      gap: 12,
+    },
+    heroCopy: {
+      flex: 1,
+      minWidth: 0,
+      paddingVertical: 18,
+    },
+    heroKicker: {
+      color: "#B9A6FF",
+      fontSize: 9,
+      fontWeight: "900",
+      letterSpacing: 2,
+      marginBottom: 9,
+    },
+    heroTitle: {
+      color: "#FFFFFF",
+      fontSize: isWide ? 36 : 28,
+      fontWeight: "900",
+      letterSpacing: -1.4,
+      lineHeight: isWide ? 43 : 35,
+    },
+    heroDescription: {
+      color: "#C4BED8",
+      fontSize: 11,
+      lineHeight: 17,
+      marginTop: 8,
+    },
+    heroGraphic: {
+      width: isWide ? 145 : 100,
+      height: isWide ? 130 : 105,
+      alignItems: "center",
+      justifyContent: "center",
+      position: "relative",
+    },
+    graphicCircleLarge: {
+      position: "absolute",
+      width: isWide ? 116 : 88,
+      height: isWide ? 116 : 88,
+      borderRadius: 70,
       borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 15,
-      paddingHorizontal: isWide ? 22 : 12,
-      paddingVertical: 15,
-      gap: isWide ? 15 : 7,
+      borderColor: "#B9A6FF55",
+      backgroundColor: "#FFFFFF0A",
+    },
+    graphicCircleSmall: {
+      position: "absolute",
+      width: isWide ? 85 : 65,
+      height: isWide ? 85 : 65,
+      borderRadius: 50,
+      backgroundColor: "#8B75D52B",
+    },
+    graphicNumber: {
+      position: "absolute",
+      bottom: 0,
+      right: 0,
+      color: "#B9A6FF",
+      fontSize: 10,
+      fontWeight: "900",
+      letterSpacing: 1,
+    },
+    heroBottom: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 9,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: "#FFFFFF24",
+    },
+    heroBottomLabel: {
+      color: "#AFA5D1",
+      fontSize: 8,
+      fontWeight: "900",
+      letterSpacing: 1.3,
+    },
+    heroBottomRight: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    heroBottomValue: {
+      color: "#FFFFFF",
+      fontSize: 11,
+      fontWeight: "900",
+    },
+    heroBottomUnit: {
+      color: "#AFA5D1",
+      fontSize: 8,
+      fontWeight: "800",
+      letterSpacing: 0.8,
+    },
+    heroBottomDivider: {
+      width: 1,
+      height: 15,
+      backgroundColor: "#FFFFFF45",
+      marginHorizontal: 5,
+    },
+
+    // Steps
+    stepBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 5,
+      gap: isWide ? 14 : 5,
     },
     stepItem: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      flexShrink: 1,
+      gap: isWide ? 9 : 6,
+      flex: 1,
       minWidth: 0,
     },
     stepNumber: {
-      width: 29,
-      height: 29,
-      borderRadius: 10,
-      backgroundColor: colors.background,
+      width: 31,
+      height: 31,
+      borderRadius: 11,
+      backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
       alignItems: "center",
@@ -958,27 +1043,28 @@ function createStyles(
     stepNumberTextActive: {
       color: "#FFFFFF",
     },
-    stepText: {
+    stepLabel: {
       color: colors.textMuted,
       fontSize: isWide ? 10 : 8,
       fontWeight: "700",
       flexShrink: 1,
     },
-    stepTextActive: {
+    stepLabelActive: {
       color: INDIGO,
       fontWeight: "900",
     },
-    stepTextComplete: {
+    stepLabelComplete: {
       color: colors.success,
     },
     stepConnector: {
       flex: 1,
-      minWidth: 8,
+      minWidth: 5,
       height: 1,
       backgroundColor: colors.border,
+      marginLeft: 3,
     },
 
-    // Main layout
+    // Workspace
     workspace: {
       flexDirection: isWide ? "row" : "column",
       alignItems: "flex-start",
@@ -990,7 +1076,7 @@ function createStyles(
       width: isWide ? undefined : "100%",
     },
     checkoutColumn: {
-      width: isWide ? 365 : "100%",
+      width: isWide ? 370 : "100%",
       minWidth: 0,
     },
 
@@ -998,69 +1084,73 @@ function createStyles(
     sectionHeading: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 11,
+      justifyContent: "space-between",
+      gap: 12,
       marginBottom: 17,
     },
-    sectionHeadingIcon: {
-      width: 43,
-      height: 43,
-      borderRadius: 13,
-      backgroundColor: LAVENDER_SOFT,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    sectionHeadingCopy: {
-      flex: 1,
-      minWidth: 0,
-    },
-    stepLabel: {
-      color: INDIGO,
+    sectionOverline: {
+      color: PURPLE,
       fontSize: 8,
       fontWeight: "900",
-      letterSpacing: 1.4,
-      marginBottom: 4,
+      letterSpacing: 1.6,
+      marginBottom: 5,
     },
     sectionTitle: {
       color: colors.text,
-      fontSize: 19,
+      fontSize: isWide ? 21 : 19,
       fontWeight: "900",
-      letterSpacing: -0.5,
+      letterSpacing: -0.7,
     },
     sectionDescription: {
       color: colors.textSecondary,
       fontSize: 10,
-      lineHeight: 15,
-      marginTop: 3,
+      lineHeight: 16,
+      marginTop: 5,
     },
-    countBadge: {
-      minWidth: 49,
-      height: 47,
-      borderRadius: 12,
-      backgroundColor: LAVENDER_SOFT,
+    catalogueCount: {
+      width: 54,
+      height: 54,
+      borderRadius: 16,
+      backgroundColor: LILAC,
       alignItems: "center",
       justifyContent: "center",
-      paddingHorizontal: 7,
     },
-    countNumber: {
-      color: INDIGO_DARK,
-      fontSize: 17,
+    catalogueCountNumber: {
+      color: DEEP,
+      fontSize: 19,
       fontWeight: "900",
     },
-    countLabel: {
+    catalogueCountLabel: {
       color: INDIGO,
       fontSize: 7,
       fontWeight: "900",
-      letterSpacing: 0.8,
+      letterSpacing: 1,
+    },
+    basketCount: {
+      minWidth: 44,
+      height: 42,
+      borderRadius: 13,
+      paddingHorizontal: 10,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      backgroundColor: LILAC,
+    },
+    basketCountText: {
+      color: DEEP,
+      fontSize: 12,
+      fontWeight: "900",
     },
 
-    // Search and catalogue labels
+    // Search
     searchBox: {
-      minHeight: 51,
+      minHeight: 52,
       flexDirection: "row",
       alignItems: "center",
       gap: 11,
-      paddingHorizontal: 14,
-      borderRadius: 12,
+      paddingHorizontal: 15,
+      borderRadius: 14,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
@@ -1073,47 +1163,63 @@ function createStyles(
       paddingVertical: 12,
       outlineStyle: "none",
     } as any,
-    catalogueInfo: {
+    searchClear: {
+      padding: 4,
+    },
+    catalogueToolbar: {
       flexDirection: "row",
-      justifyContent: "space-between",
       alignItems: "center",
+      justifyContent: "space-between",
       gap: 8,
       marginTop: 21,
       marginBottom: 11,
     },
-    catalogueInfoText: {
-      color: colors.text,
+    catalogueToolbarTitle: {
+      color: colors.textSecondary,
       fontSize: 8,
       fontWeight: "900",
-      letterSpacing: 1.2,
+      letterSpacing: 1.4,
     },
-    catalogueInfoHint: {
+    catalogueToolbarHint: {
       color: colors.textMuted,
       fontSize: 9,
     },
 
     // Product cards
     productList: {
-      gap: 12,
+      gap: 13,
     },
     productCard: {
+      flexDirection: "row",
+      borderRadius: 17,
+      overflow: "hidden",
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 15,
+    },
+    productAccent: {
+      width: 4,
+    },
+    productCardContent: {
+      flex: 1,
+      minWidth: 0,
       padding: 15,
     },
-    productHeader: {
+    productTop: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 11,
+      gap: 10,
     },
-    productIcon: {
-      width: 43,
-      height: 43,
+    productIndex: {
+      width: 39,
+      height: 42,
       borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
+    },
+    productIndexText: {
+      fontSize: 12,
+      fontWeight: "900",
     },
     productIdentity: {
       flex: 1,
@@ -1127,90 +1233,92 @@ function createStyles(
     },
     productName: {
       color: colors.text,
-      fontSize: 13,
+      fontSize: 12,
       fontWeight: "900",
-    },
-    selectedBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 6,
-      paddingVertical: 3,
-      borderRadius: 6,
-      backgroundColor: LAVENDER_SOFT,
-    },
-    selectedBadgeText: {
-      color: INDIGO,
-      fontSize: 8,
-      fontWeight: "800",
     },
     productCategory: {
       color: colors.textMuted,
       fontSize: 9,
       marginTop: 5,
+      textTransform: "capitalize",
     },
-    productPriceBlock: {
+    addedBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 6,
+      paddingVertical: 4,
+      borderRadius: 6,
+      backgroundColor: PALE,
+    },
+    addedBadgeText: {
+      color: INDIGO,
+      fontSize: 8,
+      fontWeight: "800",
+    },
+    productPrice: {
       alignItems: "flex-end",
       maxWidth: 125,
     },
-    priceCaption: {
+    productPriceLabel: {
       color: colors.textMuted,
       fontSize: 7,
       fontWeight: "900",
-      letterSpacing: 0.8,
+      letterSpacing: 1,
       marginBottom: 4,
     },
-    productPrice: {
-      color: INDIGO_DARK,
-      fontSize: 11,
+    productPriceValue: {
+      color: INDIGO,
+      fontSize: 10,
       fontWeight: "900",
     },
     variantHeading: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginTop: 15,
-      marginBottom: 9,
-      paddingTop: 12,
+      gap: 8,
+      paddingTop: 13,
+      marginTop: 14,
+      marginBottom: 10,
       borderTopWidth: 1,
       borderTopColor: colors.border,
     },
-    variantHeadingText: {
+    variantHeadingLabel: {
       color: colors.textSecondary,
       fontSize: 8,
       fontWeight: "900",
-      letterSpacing: 1,
+      letterSpacing: 1.1,
     },
-    variantHeadingHint: {
+    variantStock: {
       color: colors.textMuted,
       fontSize: 9,
     },
-    variantList: {
+    variantGrid: {
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: 7,
+      gap: 8,
     },
     variantOption: {
-      width: isWide ? "48%" : "100%",
+      width: isWide ? "48%" : "47%",
       flexGrow: 1,
       minWidth: 125,
-      minHeight: 48,
+      minHeight: 51,
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
+      gap: 8,
       paddingHorizontal: 10,
       paddingVertical: 8,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: 11,
       backgroundColor: colors.background,
     },
-    variantSelected: {
-      backgroundColor: LAVENDER_SOFT,
-      borderColor: LAVENDER,
+    variantOptionSelected: {
+      backgroundColor: PALE,
+      borderColor: PURPLE,
     },
-    variantUnavailable: {
-      opacity: 0.38,
+    variantOptionDisabled: {
+      opacity: 0.35,
     },
     variantSwatch: {
       width: 19,
@@ -1219,7 +1327,7 @@ function createStyles(
       borderWidth: 1,
       borderColor: colors.border,
     },
-    variantInfo: {
+    variantCopy: {
       flex: 1,
       minWidth: 0,
     },
@@ -1238,9 +1346,12 @@ function createStyles(
       width: 25,
       height: 25,
       borderRadius: 8,
-      backgroundColor: "#FFFFFF",
+      backgroundColor: colors.surface,
       alignItems: "center",
       justifyContent: "center",
+    },
+    variantActionSelected: {
+      backgroundColor: LILAC,
     },
     variantQuantity: {
       color: INDIGO,
@@ -1253,121 +1364,125 @@ function createStyles(
       paddingVertical: 10,
     },
 
-    // Empty states
+    // Empty catalogue
     emptyProducts: {
       alignItems: "center",
+      paddingVertical: 48,
+      paddingHorizontal: 20,
+      borderRadius: 18,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 15,
-      paddingVertical: 43,
-      paddingHorizontal: 20,
     },
-    emptyIcon: {
-      width: 58,
-      height: 58,
-      borderRadius: 18,
-      backgroundColor: LAVENDER_SOFT,
+    emptyIllustration: {
+      width: 67,
+      height: 67,
+      borderRadius: 22,
+      backgroundColor: LILAC,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 13,
+      marginBottom: 15,
     },
     emptyTitle: {
       color: colors.text,
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: "900",
     },
     emptyDescription: {
       color: colors.textSecondary,
       fontSize: 10,
       textAlign: "center",
-      marginTop: 6,
+      marginTop: 7,
+      lineHeight: 16,
     },
     clearSearchButton: {
-      paddingHorizontal: 14,
-      paddingVertical: 9,
-      backgroundColor: LAVENDER_SOFT,
-      borderRadius: 8,
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+      backgroundColor: PALE,
+      borderRadius: 9,
       marginTop: 15,
     },
     clearSearchText: {
       color: INDIGO,
       fontSize: 10,
-      fontWeight: "800",
+      fontWeight: "900",
     },
 
     // Checkout card
     checkoutCard: {
+      padding: 17,
+      borderRadius: 19,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 17,
-      padding: 16,
     },
-    basketHeader: {
+    checkoutCardTop: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingBottom: 14,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
+      paddingBottom: 15,
     },
-    basketTitle: {
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: "900",
-    },
-    basketSubtitle: {
-      color: colors.textMuted,
-      fontSize: 9,
-      marginTop: 4,
-    },
-    basketIcon: {
-      width: 39,
-      height: 39,
-      borderRadius: 12,
-      backgroundColor: LAVENDER_SOFT,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    basketIconCount: {
-      position: "absolute",
-      right: -5,
-      top: -5,
-      minWidth: 17,
-      height: 17,
-      paddingHorizontal: 3,
-      borderRadius: 9,
-      backgroundColor: INDIGO,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: colors.surface,
-    },
-    basketIconCountText: {
-      color: "#FFFFFF",
+    checkoutCardOverline: {
+      color: PURPLE,
       fontSize: 8,
       fontWeight: "900",
+      letterSpacing: 1.4,
+      marginBottom: 5,
     },
+    checkoutCardTitle: {
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: "900",
+      letterSpacing: -0.4,
+    },
+    checkoutCardIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 14,
+      backgroundColor: LILAC,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    checkoutMeta: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingVertical: 11,
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: colors.border,
+    },
+    checkoutMetaLabel: {
+      color: colors.textMuted,
+      fontSize: 8,
+      fontWeight: "900",
+      letterSpacing: 1,
+    },
+    checkoutMetaValue: {
+      color: INDIGO,
+      fontSize: 11,
+      fontWeight: "900",
+    },
+
+    // Empty basket
     emptyCart: {
       alignItems: "center",
       paddingHorizontal: 10,
-      paddingVertical: 27,
+      paddingVertical: 28,
     },
-    emptyCartIcon: {
-      width: 56,
-      height: 56,
-      borderRadius: 18,
-      backgroundColor: LAVENDER_SOFT,
+    emptyCartGraphic: {
+      width: 61,
+      height: 61,
+      borderRadius: 20,
+      backgroundColor: PALE,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 12,
+      marginBottom: 13,
     },
     emptyCartTitle: {
       color: colors.text,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: "900",
-      textAlign: "center",
     },
     emptyCartDescription: {
       color: colors.textMuted,
@@ -1375,12 +1490,12 @@ function createStyles(
       lineHeight: 16,
       textAlign: "center",
       marginTop: 7,
-      maxWidth: 255,
+      maxWidth: 250,
     },
     emptyCartHint: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
+      gap: 5,
       marginTop: 14,
     },
     emptyCartHintText: {
@@ -1389,7 +1504,7 @@ function createStyles(
       fontWeight: "800",
     },
 
-    // Cart entries
+    // Cart items
     cartItems: {
       gap: 0,
     },
@@ -1412,14 +1527,14 @@ function createStyles(
       gap: 9,
     },
     cartItemSwatch: {
-      width: 16,
-      height: 16,
-      borderRadius: 5,
+      width: 17,
+      height: 17,
+      borderRadius: 6,
       borderWidth: 1,
       borderColor: colors.border,
       marginTop: 2,
     },
-    cartItemInfo: {
+    cartItemCopy: {
       flex: 1,
       minWidth: 0,
     },
@@ -1432,6 +1547,7 @@ function createStyles(
       color: colors.textSecondary,
       fontSize: 9,
       marginTop: 4,
+      textTransform: "capitalize",
     },
     cartUnitPrice: {
       color: colors.textMuted,
@@ -1439,16 +1555,16 @@ function createStyles(
       marginTop: 4,
     },
     cartSubtotal: {
-      color: INDIGO_DARK,
+      color: INDIGO,
       fontSize: 10,
       fontWeight: "900",
     },
-    cartItemBottom: {
+    cartItemControls: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginTop: 10,
-      paddingLeft: 25,
+      marginTop: 11,
+      paddingLeft: 26,
     },
     quantityControls: {
       flexDirection: "row",
@@ -1461,8 +1577,8 @@ function createStyles(
       backgroundColor: colors.background,
     },
     quantityButton: {
-      width: 25,
-      height: 25,
+      width: 26,
+      height: 26,
       borderRadius: 7,
       backgroundColor: colors.surface,
       alignItems: "center",
@@ -1490,8 +1606,8 @@ function createStyles(
       fontWeight: "700",
     },
 
-    // Order summary
-    orderSummary: {
+    // Summary
+    summary: {
       gap: 11,
       paddingTop: 15,
       marginTop: 3,
@@ -1511,99 +1627,111 @@ function createStyles(
       fontWeight: "900",
     },
 
-    // Payment
-    paymentBlock: {
-      backgroundColor: INDIGO_DARK,
-      borderRadius: 14,
-      padding: 16,
+    // Total
+    totalPanel: {
+      padding: 17,
       marginTop: 18,
+      borderRadius: 16,
+      backgroundColor: DEEP,
+      overflow: "hidden",
     },
-    paymentHeader: {
+    totalPanelTop: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
     },
-    paymentEyebrow: {
-      color: "#DCD2FA",
+    totalOverline: {
+      color: "#C5B8F3",
       fontSize: 8,
       fontWeight: "900",
-      letterSpacing: 1.1,
+      letterSpacing: 1.3,
     },
-    paymentCaption: {
-      color: "#BDB1E9",
+    totalCaption: {
+      color: "#AFA5CC",
       fontSize: 9,
-      marginTop: 4,
+      marginTop: 5,
     },
-    paymentIcon: {
-      width: 35,
-      height: 35,
-      borderRadius: 10,
-      backgroundColor: "#FFFFFF24",
+    totalIcon: {
+      width: 37,
+      height: 37,
+      borderRadius: 12,
+      backgroundColor: "#FFFFFF20",
       alignItems: "center",
       justifyContent: "center",
     },
-    paymentAmount: {
+    totalAmount: {
       color: "#FFFFFF",
       fontSize: 27,
       fontWeight: "900",
       letterSpacing: -1,
       marginTop: 15,
     },
-    paymentDivider: {
+    totalRule: {
       height: 1,
-      backgroundColor: "#FFFFFF35",
+      backgroundColor: "#FFFFFF30",
       marginVertical: 13,
     },
-    paymentFooter: {
+    totalFooter: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
     },
-    paymentFooterText: {
-      color: "#DCD2FA",
+    totalFooterText: {
+      color: "#C5B8F3",
       fontSize: 9,
       fontWeight: "700",
     },
-    paymentCurrency: {
-      color: "#DCD2FA",
+    totalCurrency: {
+      color: "#C5B8F3",
       fontSize: 9,
       fontWeight: "900",
       letterSpacing: 1,
     },
 
-    // Sale action
+    // Complete sale
     completeSection: {
-      marginTop: 18,
+      marginTop: 19,
     },
-    completeStepLabel: {
-      color: INDIGO,
-      fontSize: 8,
-      fontWeight: "900",
-      letterSpacing: 1.1,
-      marginBottom: 8,
-    },
-    completeButton: {
-      minHeight: 61,
+    completeHeading: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingLeft: 15,
-      paddingRight: 9,
-      borderRadius: 12,
-      backgroundColor: LAVENDER,
+      marginBottom: 11,
+    },
+    completeOverline: {
+      color: PURPLE,
+      fontSize: 8,
+      fontWeight: "900",
+      letterSpacing: 1.2,
+    },
+    completeTitle: {
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: "900",
+      marginTop: 5,
+    },
+    completeButton: {
+      minHeight: 65,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingLeft: 16,
+      paddingRight: 10,
+      borderRadius: 14,
+      backgroundColor: "#DCCFFF",
     },
     completeButtonDisabled: {
       opacity: 0.42,
     },
     completeButtonPressed: {
-      opacity: 0.82,
+      opacity: 0.8,
     },
     completeButtonCopy: {
       flex: 1,
     },
     completeButtonText: {
-      color: INDIGO_DARK,
-      fontSize: 12,
+      color: DEEP,
+      fontSize: 13,
       fontWeight: "900",
     },
     completeButtonHint: {
@@ -1612,15 +1740,15 @@ function createStyles(
       marginTop: 4,
     },
     completeButtonIcon: {
-      width: 39,
-      height: 39,
-      borderRadius: 11,
+      width: 42,
+      height: 42,
+      borderRadius: 12,
       backgroundColor: "#FFFFFF",
       alignItems: "center",
       justifyContent: "center",
     },
 
-    // Messages and stock note
+    // Feedback
     messageBox: {
       flexDirection: "row",
       alignItems: "flex-start",
@@ -1669,10 +1797,23 @@ function createStyles(
       alignItems: "center",
       justifyContent: "space-between",
       flexWrap: "wrap",
-      gap: 8,
+      gap: 9,
       paddingTop: 15,
       borderTopWidth: 1,
       borderTopColor: colors.border,
+    },
+    footerBrandRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    footerMark: {
+      width: 25,
+      height: 25,
+      borderRadius: 8,
+      backgroundColor: LILAC,
+      alignItems: "center",
+      justifyContent: "center",
     },
     footerBrand: {
       color: colors.textSecondary,

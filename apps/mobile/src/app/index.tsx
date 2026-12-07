@@ -134,19 +134,19 @@ export default function DashboardScreen() {
       flex: 1,
     },
     content: {
-      paddingTop: 28,
-      paddingBottom: 56,
-      paddingHorizontal: isWide ? 40 : 18,
+      paddingTop: 25,
+      paddingBottom: 55,
+      paddingHorizontal: isWide ? 42 : 18,
       width: "100%",
-      maxWidth: 1400,
+      maxWidth: 1480,
       alignSelf: "center",
     },
 
     welcomeRow: {
       flexDirection: isWide ? "row" : "column",
       gap: 18,
-      marginTop: 14,
-      marginBottom: 40,
+      marginTop: 9,
+      marginBottom: 30,
     },
     featurePanel: {
       flex: 1.6,

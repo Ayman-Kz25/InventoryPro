@@ -2,12 +2,18 @@ import React, {
   createContext,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
 import { useInventory } from "./InventoryContext";
-import type { Sale, SaleCartItem, RecordSaleResult } from "../types/sale";
+import type {
+  Sale,
+  SaleItem,
+  SaleCartItem,
+  RecordSaleResult,
+} from "../types/sale";
 
 type SalesContextType = {
   sales: Sale[];
@@ -20,6 +26,8 @@ const SalesContext = createContext<SalesContextType | undefined>(undefined);
 export function SalesProvider({ children }: { children: ReactNode }) {
   const { products, adjustVariantStock } = useInventory();
   const [sales, setSales] = useState<Sale[]>([]);
+
+  const invoiceCounter = useRef(1);
 
   const todaySalesTotal = useMemo(() => {
     const today = new Date().toDateString();
@@ -34,28 +42,32 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       return { success: false, error: "Your cart is empty." };
     }
 
-    // Combine duplicate cart lines before checking stock.
-    const quantities = new Map<number, number>();
+    // Group cart quantities by product and variant.
+    const quantities = new Map<string, SaleCartItem>();
 
     for (const item of items) {
       if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
         return { success: false, error: "Enter a valid quantity." };
       }
 
-      quantities.set(
-        item.variantId,
-        (quantities.get(item.variantId) ?? 0) + item.quantity,
-      );
+      const key = `${item.productId}-${item.variantId}`;
+      const existing = quantities.get(key);
+
+      if (existing) {
+        existing.quantity += item.quantity;
+      } else {
+        quantities.set(key, { ...item });
+      }
     }
 
-    const saleItems = [];
+    const saleItems: SaleItem[] = [];
 
-    for (const [variantId, quantity] of quantities) {
-      const product = products.find((item) =>
-        item.variants.some((variant) => variant.id === variantId),
+    for (const item of quantities.values()) {
+      const product = products.find((product) => product.id === item.productId);
+
+      const variant = product?.variants.find(
+        (variant) => variant.id === item.variantId,
       );
-
-      const variant = product?.variants.find((item) => item.id === variantId);
 
       if (!product || !variant) {
         return {
@@ -64,7 +76,7 @@ export function SalesProvider({ children }: { children: ReactNode }) {
         };
       }
 
-      if (variant.quantity < quantity) {
+      if (variant.quantity < item.quantity) {
         return {
           success: false,
           error: `Only ${variant.quantity} units of ${product.name} (${variant.size}, ${variant.color}) are available.`,
@@ -72,35 +84,38 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       }
 
       saleItems.push({
-        id: variantId,
+        id: 0,
         productId: product.id,
         variantId: variant.id,
         productName: product.name,
         size: variant.size,
         color: variant.color,
-        quantity,
+        quantity: item.quantity,
         unitPrice: product.price,
-        subtotal: product.price * quantity,
+        subtotal: product.price * item.quantity,
       });
     }
 
     const now = new Date();
     const saleId = Date.now();
-    const invoiceNumber = `INV-${String(sales.length + 1).padStart(4, "0")}`;
 
     const sale: Sale = {
       id: saleId,
-      invoiceNumber,
-      items: saleItems,
+      invoiceNumber: `INV-${String(invoiceCounter.current).padStart(4, "0")}`,
+      items: saleItems.map((item, index) => ({
+        ...item,
+        id: saleId + index,
+      })),
       total: saleItems.reduce((total, item) => total + item.subtotal, 0),
       createdAt: now.toISOString(),
     };
 
-    // Stock is deducted only after every cart line passes validation.
-    for (const item of saleItems) {
+    // Deduct stock only after all items pass validation.
+    for (const item of sale.items) {
       adjustVariantStock(item.productId, item.variantId, -item.quantity);
     }
 
+    invoiceCounter.current += 1;
     setSales((previous) => [sale, ...previous]);
 
     return { success: true, sale };

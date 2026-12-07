@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   View,
@@ -20,10 +20,12 @@ import {
 } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
+import type { Product } from "../types/product";
 
 export type ProductCategory = "Newborn" | "Boys" | "Girls";
 
 export type ProductVariantDraft = {
+  id?: number;
   size: string;
   color: string;
   quantity: number;
@@ -47,6 +49,7 @@ type AddProductModalProps = {
   visible: boolean;
   onClose: () => void;
   onSave: (product: ProductDraft) => void;
+  initialProduct?: Product | null;
 };
 
 const categories: ProductCategory[] = ["Newborn", "Boys", "Girls"];
@@ -79,6 +82,7 @@ export default function AddProductModal({
   visible,
   onClose,
   onSave,
+  initialProduct = null,
 }: AddProductModalProps) {
   const { colors } = useAppTheme();
 
@@ -91,20 +95,37 @@ export default function AddProductModal({
   const [error, setError] = useState("");
   const [focused, setFocused] = useState<string | null>(null);
 
-  const resetForm = useCallback(() => {
+  useEffect(() => {
+    if (!visible) {
+      resetForm();
+      return;
+    }
+
+    if (initialProduct) {
+      setName(initialProduct.name);
+      setCategory(initialProduct.category);
+      setPrice(String(initialProduct.price));
+      setVariants(
+        initialProduct.variants.map((variant) => ({
+          id: variant.id,
+          size: variant.size,
+          color: variant.color,
+          quantity: String(variant.quantity),
+        })),
+      );
+    } else {
+      resetForm();
+    }
+  }, [visible, initialProduct?.id]);
+
+  function resetForm() {
     setName("");
     setCategory("Newborn");
     setPrice("");
     setVariants([{ id: 1, size: "", color: "", quantity: "" }]);
     setError("");
     setFocused(null);
-  }, []);
-
-  useEffect(() => {
-    if (!visible) {
-      resetForm();
-    }
-  }, [visible, resetForm]);
+  }
 
   function updateVariant(
     id: number,
@@ -176,13 +197,14 @@ export default function AddProductModal({
       category,
       price: numericPrice,
       variants: variants.map((variant) => ({
+        id: initialProduct?.variants.some((item) => item.id === variant.id)
+          ? variant.id
+          : undefined,
         size: variant.size.trim(),
         color: variant.color.trim(),
         quantity: Number(variant.quantity),
       })),
     });
-
-    resetForm();
   }
 
   function categoryTone(item: ProductCategory): string {
@@ -197,6 +219,7 @@ export default function AddProductModal({
   }
 
   const previewTone = categoryTone(category);
+  const isEditing = Boolean(initialProduct);
 
   const previewPrice =
     Number.isFinite(Number(price)) && Number(price) > 0
@@ -338,10 +361,7 @@ export default function AddProductModal({
       borderColor: colors.primary,
       backgroundColor: colors.surface,
       shadowColor: colors.primary,
-      shadowOffset: {
-        width: 0,
-        height: 2,
-      },
+      shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.13,
       shadowRadius: 5,
       elevation: 2,
@@ -369,10 +389,6 @@ export default function AddProductModal({
       borderRadius: 9,
       borderWidth: 1,
       borderColor: colors.border,
-    },
-    row: {
-      flexDirection: "row",
-      gap: 12,
     },
     categoryOptions: {
       flexDirection: "row",
@@ -628,9 +644,13 @@ export default function AddProductModal({
                 </View>
 
                 <View>
-                  <Text style={styles.title}>Add a product</Text>
+                  <Text style={styles.title}>
+                    {isEditing ? "Edit product" : "Add a product"}
+                  </Text>
                   <Text style={styles.subtitle}>
-                    Add a new garment to your inventory
+                    {isEditing
+                      ? "Update garment details and stock variants"
+                      : "Add a new garment to your inventory"}
                   </Text>
                 </View>
               </View>
@@ -639,7 +659,7 @@ export default function AddProductModal({
                 onPress={onClose}
                 style={styles.closeButton}
                 accessibilityRole="button"
-                accessibilityLabel="Close add product form"
+                accessibilityLabel="Close product form"
               >
                 <X size={18} color={colors.textSecondary} />
               </Pressable>
@@ -673,7 +693,6 @@ export default function AddProductModal({
 
                 <View style={styles.field}>
                   <Text style={styles.fieldLabel}>Category</Text>
-
                   <View style={styles.categoryOptions}>
                     {categories.map((item) => {
                       const selected = category === item;
@@ -702,7 +721,6 @@ export default function AddProductModal({
                           >
                             <Shirt size={18} color={tone} />
                           </View>
-
                           <Text
                             style={[
                               styles.categoryText,
@@ -807,7 +825,6 @@ export default function AddProductModal({
                             onBlur={() => setFocused(null)}
                             autoCapitalize="words"
                           />
-
                           {swatch && (
                             <View
                               style={[
@@ -853,7 +870,7 @@ export default function AddProductModal({
 
               <View style={styles.stockSummary}>
                 <Text style={styles.stockSummaryLabel}>
-                  Total opening stock
+                  Total {isEditing ? "current" : "opening"} stock
                 </Text>
                 <Text style={styles.stockSummaryValue}>
                   {totalQuantity.toLocaleString("en-PK")} units
@@ -880,13 +897,11 @@ export default function AddProductModal({
                   <Text style={styles.previewName} numberOfLines={1}>
                     {name.trim() || "Product name"}
                   </Text>
-
                   <Text style={styles.previewMeta} numberOfLines={1}>
                     {category} {"  ·  "} {variants.length}{" "}
                     {variants.length === 1 ? "variant" : "variants"}
                   </Text>
                 </View>
-
                 <Text style={styles.previewPrice}>{previewPrice}</Text>
               </View>
 
@@ -910,7 +925,9 @@ export default function AddProductModal({
                   accessibilityRole="button"
                 >
                   <PackagePlus size={16} color={colors.textOnDark} />
-                  <Text style={styles.saveText}>Save product</Text>
+                  <Text style={styles.saveText}>
+                    {isEditing ? "Save changes" : "Save product"}
+                  </Text>
                 </Pressable>
               </View>
             </View>

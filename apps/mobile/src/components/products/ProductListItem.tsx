@@ -1,6 +1,14 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { Shirt } from "lucide-react-native";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, Pressable } from "react-native";
+import {
+  Shirt,
+  Plus,
+  Minus,
+  Pencil,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react-native";
 
 import { useAppTheme } from "../../context/ThemeContext";
 import type { Product } from "../../types/product";
@@ -8,9 +16,13 @@ import type { Product } from "../../types/product";
 type ProductListItemProps = {
   product: Product;
   isLast: boolean;
+  onEdit: (product: Product) => void;
+  onDelete: (product: Product) => void;
+  onAdjustStock: (variantId: number, adjustment: number) => void;
 };
 
 const STOCK_BAR_FULL = 20;
+const LOW_STOCK_THRESHOLD = 5;
 
 const SWATCHES: Record<string, string> = {
   white: "#FFFFFF",
@@ -30,15 +42,23 @@ const SWATCHES: Record<string, string> = {
 export default function ProductListItem({
   product,
   isLast,
+  onEdit,
+  onDelete,
+  onAdjustStock,
 }: ProductListItemProps) {
   const { colors } = useAppTheme();
+  const [expanded, setExpanded] = useState(false);
 
   const totalQuantity = product.variants.reduce(
     (total, variant) => total + variant.quantity,
     0,
   );
 
-  const isLow = totalQuantity <= 5;
+  const lowStockVariants = product.variants.filter(
+    (variant) => variant.quantity <= LOW_STOCK_THRESHOLD,
+  );
+
+  const hasLowStock = lowStockVariants.length > 0;
 
   const tone =
     product.category === "Newborn"
@@ -52,7 +72,7 @@ export default function ProductListItem({
   const styles = StyleSheet.create({
     productRow: {
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "flex-start",
       gap: 14,
       paddingVertical: 18,
       borderBottomWidth: isLast ? 0 : 1,
@@ -132,6 +152,9 @@ export default function ProductListItem({
       fontSize: 11,
       fontWeight: "700",
     },
+    variantQuantityLow: {
+      color: colors.danger,
+    },
     stockBar: {
       height: 5,
       borderRadius: 3,
@@ -174,6 +197,97 @@ export default function ProductListItem({
     lowStockText: {
       color: colors.danger,
     },
+    actionRow: {
+      flexDirection: "row",
+      gap: 7,
+      marginTop: 4,
+    },
+    actionButton: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    deleteButton: {
+      backgroundColor: colors.dangerBackground,
+      borderColor: colors.dangerBackground,
+    },
+    expandButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingVertical: 6,
+      alignSelf: "flex-start",
+      marginTop: 8,
+    },
+    expandText: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    expandedPanel: {
+      marginTop: 12,
+      padding: 12,
+      borderRadius: 14,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 12,
+    },
+    expandedTitle: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "800",
+    },
+    stockControlRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    stockControlInfo: {
+      flex: 1,
+      minWidth: 0,
+    },
+    stockControlName: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    stockControlMeta: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      marginTop: 3,
+    },
+    stockControls: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    stockControlButton: {
+      width: 30,
+      height: 30,
+      borderRadius: 9,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    stockControlButtonDisabled: {
+      opacity: 0.35,
+    },
+    stockControlValue: {
+      minWidth: 24,
+      textAlign: "center",
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "800",
+    },
   });
 
   return (
@@ -197,6 +311,8 @@ export default function ProductListItem({
             const swatch =
               SWATCHES[variant.color.trim().toLowerCase()] ?? colors.textMuted;
 
+            const isVariantLow = variant.quantity <= LOW_STOCK_THRESHOLD;
+
             return (
               <View key={variant.id} style={styles.variantRow}>
                 <View style={styles.variantChip}>
@@ -208,7 +324,12 @@ export default function ProductListItem({
                   <Text style={styles.chipText}>{variant.color}</Text>
                 </View>
 
-                <Text style={styles.variantQuantity}>
+                <Text
+                  style={[
+                    styles.variantQuantity,
+                    isVariantLow && styles.variantQuantityLow,
+                  ]}
+                >
                   {variant.quantity} units
                 </Text>
               </View>
@@ -220,11 +341,76 @@ export default function ProductListItem({
           <View
             style={[
               styles.stockBarFill,
-              isLow && styles.stockBarFillLow,
+              hasLowStock && styles.stockBarFillLow,
               { width: `${fill}%` },
             ]}
           />
         </View>
+
+        <Pressable
+          style={styles.expandButton}
+          onPress={() => setExpanded((previous) => !previous)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.expandText}>
+            {expanded ? "Hide stock controls" : "Manage stock & details"}
+          </Text>
+          {expanded ? (
+            <ChevronUp size={15} color={colors.primary} />
+          ) : (
+            <ChevronDown size={15} color={colors.primary} />
+          )}
+        </Pressable>
+
+        {expanded && (
+          <View style={styles.expandedPanel}>
+            <Text style={styles.expandedTitle}>Stock by variant</Text>
+
+            {product.variants.map((variant) => (
+              <View key={variant.id} style={styles.stockControlRow}>
+                <View style={styles.stockControlInfo}>
+                  <Text style={styles.stockControlName}>
+                    {variant.size} · {variant.color}
+                  </Text>
+                  <Text style={styles.stockControlMeta}>
+                    {variant.quantity <= LOW_STOCK_THRESHOLD
+                      ? "Low stock"
+                      : "In stock"}
+                  </Text>
+                </View>
+
+                <View style={styles.stockControls}>
+                  <Pressable
+                    onPress={() => onAdjustStock(variant.id, -1)}
+                    disabled={variant.quantity === 0}
+                    style={[
+                      styles.stockControlButton,
+                      variant.quantity === 0 &&
+                        styles.stockControlButtonDisabled,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Decrease ${variant.size} ${variant.color} stock`}
+                  >
+                    <Minus size={14} color={colors.text} />
+                  </Pressable>
+
+                  <Text style={styles.stockControlValue}>
+                    {variant.quantity}
+                  </Text>
+
+                  <Pressable
+                    onPress={() => onAdjustStock(variant.id, 1)}
+                    style={styles.stockControlButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Increase ${variant.size} ${variant.color} stock`}
+                  >
+                    <Plus size={14} color={colors.primary} />
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
 
       <View style={styles.productRight}>
@@ -232,10 +418,36 @@ export default function ProductListItem({
           Rs. {product.price.toLocaleString("en-PK")}
         </Text>
 
-        <View style={[styles.stockBadge, isLow && styles.lowStockBadge]}>
-          <Text style={[styles.stockText, isLow && styles.lowStockText]}>
-            {totalQuantity} units
-          </Text>
+        <View style={styles.stockBadge}>
+          <Text style={styles.stockText}>{totalQuantity} units</Text>
+        </View>
+
+        {hasLowStock && (
+          <View style={[styles.stockBadge, styles.lowStockBadge]}>
+            <Text style={[styles.stockText, styles.lowStockText]}>
+              {lowStockVariants.length} low
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.actionRow}>
+          <Pressable
+            onPress={() => onEdit(product)}
+            style={styles.actionButton}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${product.name}`}
+          >
+            <Pencil size={15} color={colors.primary} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => onDelete(product)}
+            style={[styles.actionButton, styles.deleteButton]}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${product.name}`}
+          >
+            <Trash2 size={15} color={colors.danger} />
+          </Pressable>
         </View>
       </View>
     </View>

@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { Search } from "lucide-react-native";
 
@@ -20,16 +21,24 @@ import AddProductModal, {
 import ProductStats from "../components/products/ProductStats";
 import ProductSearch from "../components/products/ProductSearch";
 import ProductListItem from "../components/products/ProductListItem";
+import type { Product } from "../types/product";
 
 export default function ProductsScreen() {
   const { width } = useWindowDimensions();
   const [isWide, setIsWide] = useState(false);
   const { colors } = useAppTheme();
 
-  const { products, addProduct } = useInventory();
+  const {
+    products,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    adjustVariantStock,
+  } = useInventory();
 
   const [search, setSearch] = useState("");
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     setIsWide(width >= 900);
@@ -59,18 +68,54 @@ export default function ProductsScreen() {
     0,
   );
 
-  const lowStockCount = products.filter((product) => {
-    const productQuantity = product.variants.reduce(
-      (total, variant) => total + variant.quantity,
-      0,
+  const lowStockCount = products.reduce(
+    (count, product) =>
+      count +
+      product.variants.filter((variant) => variant.quantity <= 5).length,
+    0,
+  );
+
+  function openAddModal() {
+    setEditingProduct(null);
+    setShowProductModal(true);
+  }
+
+  function openEditModal(product: Product) {
+    setEditingProduct(product);
+    setShowProductModal(true);
+  }
+
+  function closeProductModal() {
+    setShowProductModal(false);
+    setEditingProduct(null);
+  }
+
+  function handleSaveProduct(draft: ProductDraft) {
+    if (editingProduct) {
+      updateProduct(editingProduct.id, draft);
+    } else {
+      addProduct(draft);
+    }
+
+    closeProductModal();
+  }
+
+  function handleDeleteProduct(product: Product) {
+    Alert.alert(
+      "Delete product",
+      `Are you sure you want to delete "${product.name}"? This action cannot be undone.`,
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => deleteProduct(product.id),
+        },
+      ],
     );
-
-    return productQuantity <= 5;
-  }).length;
-
-  function handleAddProduct(draft: ProductDraft) {
-    addProduct(draft);
-    setShowAddModal(false);
   }
 
   const styles = StyleSheet.create({
@@ -168,7 +213,7 @@ export default function ProductsScreen() {
             title="Products"
             subtitle="Manage your garments and stock quantities"
             actionLabel="Add Product"
-            onAction={() => setShowAddModal(true)}
+            onAction={openAddModal}
           />
 
           {!isWide && <Sidebar activePage="Products" isWide={false} />}
@@ -203,6 +248,11 @@ export default function ProductsScreen() {
                   key={product.id}
                   product={product}
                   isLast={index === filteredProducts.length - 1}
+                  onEdit={openEditModal}
+                  onDelete={handleDeleteProduct}
+                  onAdjustStock={(variantId, adjustment) =>
+                    adjustVariantStock(product.id, variantId, adjustment)
+                  }
                 />
               ))
             ) : (
@@ -228,9 +278,10 @@ export default function ProductsScreen() {
       </View>
 
       <AddProductModal
-        visible={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        onSave={handleAddProduct}
+        visible={showProductModal}
+        onClose={closeProductModal}
+        onSave={handleSaveProduct}
+        initialProduct={editingProduct}
       />
     </>
   );

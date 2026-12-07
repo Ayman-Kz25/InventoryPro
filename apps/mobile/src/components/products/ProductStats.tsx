@@ -78,6 +78,7 @@ export default function ProductStats({
         <View style={styles.statIcon}>
           <Boxes size={18} color={colors.primary} />
         </View>
+
         <Text style={styles.statValue}>{totalProducts}</Text>
         <Text style={styles.statLabel}>Total Products</Text>
         <Text style={styles.statDescription} numberOfLines={2}>
@@ -89,6 +90,7 @@ export default function ProductStats({
         <View style={styles.statIcon}>
           <Layers size={18} color={colors.primary} />
         </View>
+
         <Text style={styles.statValue}>{totalUnits}</Text>
         <Text style={styles.statLabel}>Total Units</Text>
         <Text style={styles.statDescription} numberOfLines={2}>
@@ -100,12 +102,14 @@ export default function ProductStats({
         <View style={[styles.statIcon, styles.statIconAlert]}>
           <AlertTriangle size={18} color={colors.danger} />
         </View>
+
         <Text style={[styles.statValue, styles.lowStockValue]}>
           {lowStockCount}
         </Text>
+
         <Text style={styles.statLabel}>Low Stock</Text>
         <Text style={styles.statDescription} numberOfLines={2}>
-          Products with 5 or fewer units
+          Variants with 5 or fewer units
         </Text>
       </View>
     </View>

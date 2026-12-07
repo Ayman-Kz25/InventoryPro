@@ -8,9 +8,22 @@ import React, {
 import type { ProductDraft } from "../components/AddProductModal";
 import type { Product } from "../types/product";
 
+type ProductUpdateDraft = Omit<ProductDraft, "variants"> & {
+  variants: (ProductDraft["variants"][number] & {
+    id?: number;
+  })[];
+};
+
 type InventoryContextType = {
   products: Product[];
   addProduct: (draft: ProductDraft) => void;
+  updateProduct: (productId: number, draft: ProductUpdateDraft) => void;
+  deleteProduct: (productId: number) => void;
+  adjustVariantStock: (
+    productId: number,
+    variantId: number,
+    adjustment: number,
+  ) => void;
 };
 
 const initialProducts: Product[] = [
@@ -85,23 +98,105 @@ const InventoryContext = createContext<InventoryContextType | undefined>(
 export function InventoryProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
 
+  function getNextId(currentProducts: Product[]) {
+    const allIds = currentProducts.flatMap((product) => [
+      product.id,
+      ...product.variants.map((variant) => variant.id),
+    ]);
+
+    return Math.max(Date.now(), ...allIds) + 1;
+  }
+
   function addProduct(draft: ProductDraft) {
-    const timestamp = Date.now();
+    setProducts((previous) => {
+      const baseId = getNextId(previous);
 
-    const newProduct: Product = {
-      id: timestamp,
-      name: draft.name,
-      category: draft.category,
-      price: draft.price,
-      variants: draft.variants.map((variant, index) => ({
-        id: timestamp + index + 1,
-        size: variant.size,
-        color: variant.color,
-        quantity: variant.quantity,
-      })),
-    };
+      const newProduct: Product = {
+        id: baseId,
+        name: draft.name,
+        category: draft.category,
+        price: draft.price,
+        variants: draft.variants.map((variant, index) => ({
+          id: baseId + index + 1,
+          size: variant.size,
+          color: variant.color,
+          quantity: variant.quantity,
+        })),
+      };
 
-    setProducts((previous) => [...previous, newProduct]);
+      return [...previous, newProduct];
+    });
+  }
+
+  function updateProduct(productId: number, draft: ProductUpdateDraft) {
+    setProducts((previous) => {
+      const baseId = getNextId(previous);
+
+      return previous.map((product) => {
+        if (product.id !== productId) {
+          return product;
+        }
+
+        const updatedVariants = draft.variants.map((variant, index) => {
+          const existingVariant = product.variants.find(
+            (item) => item.id === variant.id,
+          );
+
+          return {
+            id: existingVariant?.id ?? baseId + index,
+            size: variant.size,
+            color: variant.color,
+            quantity: variant.quantity,
+          };
+        });
+
+        return {
+          ...product,
+          name: draft.name,
+          category: draft.category,
+          price: draft.price,
+          variants: updatedVariants,
+        };
+      });
+    });
+  }
+
+  function deleteProduct(productId: number) {
+    setProducts((previous) =>
+      previous.filter((product) => product.id !== productId),
+    );
+  }
+
+  function adjustVariantStock(
+    productId: number,
+    variantId: number,
+    adjustment: number,
+  ) {
+    if (!Number.isInteger(adjustment) || adjustment === 0) {
+      return;
+    }
+
+    setProducts((previous) =>
+      previous.map((product) => {
+        if (product.id !== productId) {
+          return product;
+        }
+
+        return {
+          ...product,
+          variants: product.variants.map((variant) => {
+            if (variant.id !== variantId) {
+              return variant;
+            }
+
+            return {
+              ...variant,
+              quantity: Math.max(0, variant.quantity + adjustment),
+            };
+          }),
+        };
+      }),
+    );
   }
 
   return (
@@ -109,6 +204,9 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       value={{
         products,
         addProduct,
+        updateProduct,
+        deleteProduct,
+        adjustVariantStock,
       }}
     >
       {children}

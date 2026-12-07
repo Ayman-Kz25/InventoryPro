@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -22,77 +21,62 @@ import {
 
 import { useAppTheme } from "../context/ThemeContext";
 import { useInventory } from "../context/InventoryContext";
+import { useSales } from "../context/SalesContext";
+
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 
-const recentSales = [
-  {
-    invoice: "INV-001",
-    product: "Cotton Shirt",
-    amount: "Rs. 2,500",
-    time: "10:30 AM",
-  },
-  {
-    invoice: "INV-002",
-    product: "Denim Jeans",
-    amount: "Rs. 4,000",
-    time: "11:15 AM",
-  },
-  {
-    invoice: "INV-003",
-    product: "Baby Suit",
-    amount: "Rs. 3,200",
-    time: "12:45 PM",
-  },
-];
-
 const STOCK_PIPS = 5;
 const LOW_STOCK_THRESHOLD = 5;
+
+const formatPrice = (amount: number) => `Rs. ${amount.toLocaleString("en-PK")}`;
+
+const formatCompactPrice = (amount: number) =>
+  amount >= 1000000
+    ? `${(amount / 1000000).toFixed(1)}M`
+    : amount >= 1000
+      ? `${(amount / 1000).toFixed(1)}K`
+      : amount.toLocaleString("en-PK");
 
 export default function DashboardScreen() {
   const { width } = useWindowDimensions();
   const [isWide, setIsWide] = useState(false);
   const router = useRouter();
   const { colors } = useAppTheme();
+
   const { products } = useInventory();
+  const { sales, todaySalesTotal } = useSales();
 
   useEffect(() => {
     setIsWide(width >= 900);
   }, [width]);
 
-  // Calculate inventory figures from shared product data.
   const totalProducts = products.length;
 
-  const totalUnits = products.reduce((total, product) => {
-    return (
+  const totalUnits = products.reduce(
+    (total, product) =>
       total +
       product.variants.reduce(
         (variantTotal, variant) => variantTotal + variant.quantity,
-        0
-      )
-    );
-  }, 0);
+        0,
+      ),
+    0,
+  );
 
-  // This uses selling prices because purchase prices are not added yet.
+  // Retail stock value, based on current selling prices.
   const stockValue = products.reduce((total, product) => {
     const productUnits = product.variants.reduce(
       (variantTotal, variant) => variantTotal + variant.quantity,
-      0
+      0,
     );
 
     return total + product.price * productUnits;
   }, 0);
 
-  const formattedStockValue = `Rs. ${stockValue.toLocaleString("en-PK")}`;
+  const formattedStockValue = formatPrice(stockValue);
+  const compactStockValue = formatCompactPrice(stockValue);
+  const compactSalesValue = formatCompactPrice(todaySalesTotal);
 
-  const compactStockValue =
-    stockValue >= 1000000
-      ? `${(stockValue / 1000000).toFixed(1)}M`
-      : stockValue >= 1000
-        ? `${(stockValue / 1000).toFixed(1)}K`
-        : stockValue.toLocaleString("en-PK");
-
-  // Each variant is tracked separately for low-stock alerts.
   const lowStockItems = products.flatMap((product) =>
     product.variants
       .filter((variant) => variant.quantity <= LOW_STOCK_THRESHOLD)
@@ -103,8 +87,10 @@ export default function DashboardScreen() {
         size: variant.size,
         color: variant.color,
         quantity: variant.quantity,
-      }))
+      })),
   );
+
+  const recentSales = sales.slice(0, 3);
 
   function categoryTone(category: string) {
     switch (String(category).trim().toLowerCase()) {
@@ -117,6 +103,25 @@ export default function DashboardScreen() {
       default:
         return colors.textMuted;
     }
+  }
+
+  function getSaleSummary(sale: (typeof sales)[number]) {
+    if (sale.items.length === 0) return "No items";
+
+    const firstItem = sale.items[0];
+
+    if (sale.items.length === 1) {
+      return `${firstItem.productName} × ${firstItem.quantity}`;
+    }
+
+    return `${firstItem.productName} + ${sale.items.length - 1} more`;
+  }
+
+  function formatSaleTime(dateString: string) {
+    return new Date(dateString).toLocaleTimeString("en-PK", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
   }
 
   const styles = StyleSheet.create({
@@ -137,7 +142,6 @@ export default function DashboardScreen() {
       alignSelf: "center",
     },
 
-    // Hero
     welcomeRow: {
       flexDirection: isWide ? "row" : "column",
       gap: 18,
@@ -248,7 +252,6 @@ export default function DashboardScreen() {
       fontWeight: "800",
     },
 
-    // Low stock alert
     alertPanel: {
       flex: 1,
       minHeight: 300,
@@ -311,7 +314,6 @@ export default function DashboardScreen() {
       fontWeight: "800",
     },
 
-    // Section headings
     sectionHeading: {
       marginBottom: 16,
     },
@@ -327,7 +329,6 @@ export default function DashboardScreen() {
       marginTop: 4,
     },
 
-    // Snapshot
     statsGrid: {
       flexDirection: "row",
       gap: isWide ? 16 : 10,
@@ -378,7 +379,6 @@ export default function DashboardScreen() {
       marginTop: 4,
     },
 
-    // Activity
     activityGrid: {
       flexDirection: isWide ? "row" : "column",
       alignItems: "stretch",
@@ -419,7 +419,6 @@ export default function DashboardScreen() {
       justifyContent: "center",
     },
 
-    // Low stock rows
     stockRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -480,7 +479,6 @@ export default function DashboardScreen() {
       marginTop: -2,
     },
 
-    // Recent sales rows
     saleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -518,8 +516,34 @@ export default function DashboardScreen() {
       fontWeight: "800",
       textAlign: "right",
     },
+    emptyActivity: {
+      paddingVertical: 24,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      alignItems: "center",
+    },
+    emptyActivityText: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      textAlign: "center",
+      lineHeight: 20,
+    },
+    salesLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 7,
+      paddingTop: 15,
+      marginTop: 4,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    salesLinkText: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: "800",
+    },
 
-    // Footer
     footer: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -538,7 +562,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.app}>
-      <Sidebar activePage="Dashboard" isWide={isWide} />
+      {isWide && <Sidebar activePage="Dashboard" isWide />}
 
       <ScrollView
         style={styles.main}
@@ -554,7 +578,6 @@ export default function DashboardScreen() {
 
         {!isWide && <Sidebar activePage="Dashboard" isWide={false} />}
 
-        {/* Featured overview */}
         <View style={styles.welcomeRow}>
           <View style={styles.featurePanel}>
             <View style={styles.buttonOuter}>
@@ -569,9 +592,7 @@ export default function DashboardScreen() {
               <View style={styles.featureIcon}>
                 <Boxes size={20} color={colors.textOnDark} />
               </View>
-              <Text style={styles.featureEyebrow}>
-                InventoryPro overview
-              </Text>
+              <Text style={styles.featureEyebrow}>InventoryPro overview</Text>
             </View>
 
             <View>
@@ -588,9 +609,7 @@ export default function DashboardScreen() {
                 <Text style={styles.featureMetricLabel}>
                   Retail stock value
                 </Text>
-                <Text style={styles.featureMetric}>
-                  {formattedStockValue}
-                </Text>
+                <Text style={styles.featureMetric}>{formattedStockValue}</Text>
               </View>
 
               <Pressable
@@ -612,9 +631,7 @@ export default function DashboardScreen() {
             </View>
 
             <View>
-              <Text style={styles.alertNumber}>
-                {lowStockItems.length}
-              </Text>
+              <Text style={styles.alertNumber}>{lowStockItems.length}</Text>
               <Text style={styles.alertTitle}>Low stock variants</Text>
               <Text style={styles.alertDescription}>
                 Variants with {LOW_STOCK_THRESHOLD} or fewer units remaining.
@@ -631,7 +648,6 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* Key numbers */}
         <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>Store snapshot</Text>
           <Text style={styles.sectionDescription}>
@@ -666,9 +682,7 @@ export default function DashboardScreen() {
                 <Wallet size={17} color={colors.primary} />
               </View>
             </View>
-            <Text style={styles.statValue}>
-              {compactStockValue}
-            </Text>
+            <Text style={styles.statValue}>{compactStockValue}</Text>
             <Text style={styles.statDetail} numberOfLines={2}>
               Retail value in rupees
             </Text>
@@ -683,14 +697,13 @@ export default function DashboardScreen() {
                 <ShoppingBag size={17} color={colors.primary} />
               </View>
             </View>
-            <Text style={styles.statValue}>18.5K</Text>
+            <Text style={styles.statValue}>{compactSalesValue}</Text>
             <Text style={styles.statDetail} numberOfLines={2}>
-              Sample sales figure
+              {formatPrice(todaySalesTotal)} recorded today
             </Text>
           </View>
         </View>
 
-        {/* Activity */}
         <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>What's happening</Text>
           <Text style={styles.sectionDescription}>
@@ -783,32 +796,50 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            {recentSales.map((sale) => (
-              <View key={sale.invoice} style={styles.saleRow}>
-                <View style={styles.saleIcon}>
-                  <ShoppingBag size={18} color={colors.primary} />
-                </View>
-
-                <View style={styles.saleInfo}>
-                  <Text style={styles.saleProduct} numberOfLines={1}>
-                    {sale.product}
-                  </Text>
-                  <Text style={styles.saleMeta}>
-                    {sale.invoice} · {sale.time}
-                  </Text>
-                </View>
-
-                <Text style={styles.saleAmount}>{sale.amount}</Text>
+            {recentSales.length === 0 ? (
+              <View style={styles.emptyActivity}>
+                <ShoppingBag size={26} color={colors.textMuted} />
+                <Text style={styles.emptyActivityText}>
+                  No sales recorded yet. Your completed transactions will appear
+                  here.
+                </Text>
               </View>
-            ))}
+            ) : (
+              recentSales.map((sale) => (
+                <View key={sale.id} style={styles.saleRow}>
+                  <View style={styles.saleIcon}>
+                    <ShoppingBag size={18} color={colors.primary} />
+                  </View>
+
+                  <View style={styles.saleInfo}>
+                    <Text style={styles.saleProduct} numberOfLines={1}>
+                      {getSaleSummary(sale)}
+                    </Text>
+                    <Text style={styles.saleMeta}>
+                      {sale.invoiceNumber} · {formatSaleTime(sale.createdAt)}
+                    </Text>
+                  </View>
+
+                  <Text style={styles.saleAmount}>
+                    {formatPrice(sale.total)}
+                  </Text>
+                </View>
+              ))
+            )}
+
+            <Pressable
+              style={styles.salesLink}
+              onPress={() => router.push("/sales")}
+            >
+              <Text style={styles.salesLinkText}>Open Sales</Text>
+              <ArrowRight size={14} color={colors.primary} />
+            </Pressable>
           </View>
         </View>
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>InventoryPro</Text>
-          <Text style={styles.footerText}>
-            Garment Inventory Management
-          </Text>
+          <Text style={styles.footerText}>Garment Inventory Management</Text>
         </View>
       </ScrollView>
     </View>

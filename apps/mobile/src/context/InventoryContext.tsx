@@ -14,6 +14,12 @@ type ProductUpdateDraft = Omit<ProductDraft, "variants"> & {
   })[];
 };
 
+type StockDeduction = {
+  productId: number;
+  variantId: number;
+  quantity: number;
+};
+
 type InventoryContextType = {
   products: Product[];
   addProduct: (draft: ProductDraft) => void;
@@ -24,6 +30,7 @@ type InventoryContextType = {
     variantId: number,
     adjustment: number,
   ) => void;
+  deductStock: (items: StockDeduction[]) => boolean;
 };
 
 const initialProducts: Product[] = [
@@ -33,18 +40,8 @@ const initialProducts: Product[] = [
     category: "Newborn",
     price: 1800,
     variants: [
-      {
-        id: 101,
-        size: "0-3 Months",
-        color: "White",
-        quantity: 24,
-      },
-      {
-        id: 102,
-        size: "0-3 Months",
-        color: "Pink",
-        quantity: 8,
-      },
+      { id: 101, size: "0-3 Months", color: "White", quantity: 24 },
+      { id: 102, size: "0-3 Months", color: "Pink", quantity: 8 },
     ],
   },
   {
@@ -52,42 +49,21 @@ const initialProducts: Product[] = [
     name: "Boys Denim Jeans",
     category: "Boys",
     price: 3200,
-    variants: [
-      {
-        id: 201,
-        size: "12 Years",
-        color: "Blue",
-        quantity: 12,
-      },
-    ],
+    variants: [{ id: 201, size: "12 Years", color: "Blue", quantity: 12 }],
   },
   {
     id: 3,
     name: "Girls Casual Top",
     category: "Girls",
     price: 2200,
-    variants: [
-      {
-        id: 301,
-        size: "10 Years",
-        color: "Pink",
-        quantity: 8,
-      },
-    ],
+    variants: [{ id: 301, size: "10 Years", color: "Pink", quantity: 8 }],
   },
   {
     id: 4,
     name: "Kids Cotton T-Shirt",
     category: "Girls",
     price: 1200,
-    variants: [
-      {
-        id: 401,
-        size: "6 Years",
-        color: "Yellow",
-        quantity: 3,
-      },
-    ],
+    variants: [{ id: 401, size: "6 Years", color: "Yellow", quantity: 3 }],
   },
 ];
 
@@ -199,6 +175,49 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  function deductStock(items: StockDeduction[]) {
+    if (items.length === 0) {
+      return false;
+    }
+
+    const quantities = new Map<string, number>();
+
+    for (const item of items) {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+        return false;
+      }
+
+      const key = `${item.productId}:${item.variantId}`;
+      quantities.set(key, (quantities.get(key) ?? 0) + item.quantity);
+    }
+
+    for (const [key, quantity] of quantities) {
+      const [productId, variantId] = key.split(":").map(Number);
+      const product = products.find((item) => item.id === productId);
+      const variant = product?.variants.find((item) => item.id === variantId);
+
+      if (!variant || variant.quantity < quantity) {
+        return false;
+      }
+    }
+
+    setProducts((previous) =>
+      previous.map((product) => ({
+        ...product,
+        variants: product.variants.map((variant) => {
+          const key = `${product.id}:${variant.id}`;
+          const quantity = quantities.get(key) ?? 0;
+
+          return quantity > 0
+            ? { ...variant, quantity: variant.quantity - quantity }
+            : variant;
+        }),
+      })),
+    );
+
+    return true;
+  }
+
   return (
     <InventoryContext.Provider
       value={{
@@ -207,6 +226,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         updateProduct,
         deleteProduct,
         adjustVariantStock,
+        deductStock,
       }}
     >
       {children}

@@ -1,12 +1,12 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { LayoutDashboard, Package } from "lucide-react-native";
+import { LayoutDashboard, Package, ShoppingCart } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
 
 type SidebarProps = {
-  activePage: "Dashboard" | "Products";
+  activePage: "Dashboard" | "Products" | "Sales";
   isWide: boolean;
 };
 
@@ -20,6 +20,11 @@ const navigationItems = [
     label: "Products",
     route: "/products" as const,
     Icon: Package,
+  },
+  {
+    label: "Sales",
+    route: "/sales" as const,
+    Icon: ShoppingCart,
   },
 ];
 
@@ -39,11 +44,9 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
       borderRightWidth: 1,
       borderRightColor: colors.border,
     },
-
     navigationSection: {
       gap: 10,
     },
-
     sectionHeader: {
       paddingHorizontal: 12,
       marginBottom: 12,
@@ -59,7 +62,6 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
       fontSize: 11,
       marginTop: 6,
     },
-
     navItem: {
       minHeight: 51,
       flexDirection: "row",
@@ -74,7 +76,6 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
       backgroundColor: "#34415A",
       borderColor: "#45536D",
     },
-
     iconContainer: {
       width: 32,
       height: 32,
@@ -86,7 +87,6 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
     activeIconContainer: {
       backgroundColor: colors.primary,
     },
-
     navText: {
       flex: 1,
       color: "#B4BDCA",
@@ -97,14 +97,12 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
       color: "#FFFFFF",
       fontWeight: "700",
     },
-
     activeIndicator: {
       width: 4,
       height: 20,
       borderRadius: 4,
       backgroundColor: colors.accent,
     },
-
     footer: {
       paddingHorizontal: 12,
     },
@@ -125,7 +123,6 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
       fontWeight: "600",
       marginTop: 7,
     },
-
     mobile: {
       flexDirection: "row",
       alignItems: "center",

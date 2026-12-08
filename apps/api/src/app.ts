@@ -2,6 +2,9 @@ import express from "express";
 import cors from "cors";
 
 import healthRoutes from "./routes/health.routes";
+import productRoutes from "./routes/product.routes";
+import stockMovementRoutes from "./routes/stockMovement.routes";
+import salesRoutes from "./routes/sales.routes";
 
 const app = express();
 
@@ -16,5 +19,8 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/api/health", healthRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/stock-movements", stockMovementRoutes);
+app.use("/api/sales", salesRoutes);
 
 export default app;

@@ -153,3 +153,13 @@ Phase 11. Deployment and shop hardware
 - [ ] Barcode label printer support
 - [ ] Backup and recovery
 - [ ] Final security and business testing
+
+
+There are some business rules we still need your father's confirmation on:
+1. Can a product discount and customer voucher be combined?
+2. Can vouchers be used once or multiple times?
+3. Can membership discounts and vouchers be combined?
+4. Are membership points separate from salesman incentive points?
+5. Can customers redeem membership points for discounts?
+6. Who can approve refunds and exchanges?
+7. Who can change selling prices and product discounts?

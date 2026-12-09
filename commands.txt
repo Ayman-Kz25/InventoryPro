@@ -1,0 +1,2 @@
+command to generate a tree structure:
+tree src /F

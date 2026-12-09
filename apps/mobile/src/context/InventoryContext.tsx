@@ -68,6 +68,7 @@ type InventoryContextType = {
   ) => Promise<void>;
   deductStock: (items: StockDeduction[]) => Promise<boolean>;
   clearMovementHistory: () => void;
+  refreshInventory: () => Promise<void>;
 };
 
 const InventoryContext = createContext<InventoryContextType | undefined>(
@@ -338,6 +339,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         adjustVariantStock,
         deductStock,
         clearMovementHistory,
+        refreshInventory,
       }}
     >
       {children}

@@ -1,6 +1,9 @@
 import mongoose, { Schema, Document } from "mongoose";
 
-export type NotificationType = "employee_registration";
+export type NotificationType =
+  | "employee_registration"
+  | "employee_approved"
+  | "employee_rejected";
 
 export interface INotification extends Document {
   recipientUserId: mongoose.Types.ObjectId;
@@ -24,7 +27,7 @@ const NotificationSchema = new Schema<INotification>(
     },
     type: {
       type: String,
-      enum: ["employee_registration"],
+      enum: ["employee_registration", "employee_approved", "employee_rejected"],
       required: true,
     },
     title: {

@@ -15,6 +15,8 @@ export interface IUser extends Document {
   approvalStatus: ApprovalStatus;
   approvedBy: mongoose.Types.ObjectId | null;
   approvedAt: Date | null;
+  reviewedBy: mongoose.Types.ObjectId | null;
+  reviewedAt: Date | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -30,7 +32,6 @@ const UserSchema = new Schema<IUser>(
     username: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
       trim: true,
       index: true,
@@ -40,14 +41,12 @@ const UserSchema = new Schema<IUser>(
       required: true,
       select: false,
     },
-    // Actual role. The admin assigns this during approval.
     role: {
       type: String,
       required: true,
       enum: ["admin", "manager", "salesman"],
       default: "salesman",
     },
-    // Employee's requested role. This does not grant permissions.
     requestedRole: {
       type: String,
       enum: ["manager", "salesman"],
@@ -65,6 +64,15 @@ const UserSchema = new Schema<IUser>(
       default: null,
     },
     approvedAt: {
+      type: Date,
+      default: null,
+    },
+    reviewedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    reviewedAt: {
       type: Date,
       default: null,
     },

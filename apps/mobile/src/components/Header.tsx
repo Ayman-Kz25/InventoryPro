@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Boxes, Sun, Moon, Plus } from "lucide-react-native";
+import { Boxes, Sun, Moon, Plus, LogOut } from "lucide-react-native";
+import { useRouter } from "expo-router";
 
 import { useAppTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
 
 type HeaderProps = {
   title: string;
@@ -18,12 +20,28 @@ export default function Header({
   onAction,
 }: HeaderProps) {
   const { colors, isDark, toggleTheme } = useAppTheme();
+  const { logout } = useAuth();
+  const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  async function handleLogout() {
+    if (isLoggingOut) return;
+
+    try {
+      setIsLoggingOut(true);
+      await logout();
+      router.replace("/login");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
 
   const styles = StyleSheet.create({
     container: {
       marginBottom: 30,
     },
-
     topBar: {
       flexDirection: "row",
       alignItems: "center",
@@ -34,7 +52,6 @@ export default function Header({
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-
     brand: {
       flexDirection: "row",
       alignItems: "center",
@@ -61,7 +78,6 @@ export default function Header({
       letterSpacing: 1.4,
       marginTop: 3,
     },
-
     actions: {
       flexDirection: "row",
       alignItems: "center",
@@ -76,6 +92,24 @@ export default function Header({
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
+    },
+    logoutButton: {
+      minHeight: 42,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 7,
+      paddingHorizontal: 13,
+      borderRadius: 10,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      opacity: isLoggingOut ? 0.6 : 1,
+    },
+    logoutText: {
+      color: colors.danger,
+      fontSize: 12,
+      fontWeight: "700",
     },
     actionButton: {
       minHeight: 42,
@@ -92,7 +126,6 @@ export default function Header({
       fontSize: 12,
       fontWeight: "700",
     },
-
     pageHeading: {
       marginTop: 27,
       flexDirection: "row",
@@ -121,7 +154,6 @@ export default function Header({
 
   return (
     <View style={styles.container}>
-      {/* Main brand header */}
       <View style={styles.topBar}>
         <View style={styles.brand}>
           <View style={styles.brandMark}>
@@ -150,6 +182,19 @@ export default function Header({
             )}
           </Pressable>
 
+          <Pressable
+            onPress={handleLogout}
+            style={styles.logoutButton}
+            disabled={isLoggingOut}
+            accessibilityRole="button"
+            accessibilityLabel="Logout"
+          >
+            <LogOut size={17} color={colors.danger} />
+            <Text style={styles.logoutText}>
+              {isLoggingOut ? "Logging out..." : "Logout"}
+            </Text>
+          </Pressable>
+
           {actionLabel && onAction && (
             <Pressable onPress={onAction} style={styles.actionButton}>
               <Plus size={17} color="#FFFFFF" strokeWidth={2.5} />
@@ -159,7 +204,6 @@ export default function Header({
         </View>
       </View>
 
-      {/* Separate page heading */}
       <View style={styles.pageHeading}>
         <View style={styles.pageTitleGroup}>
           <Text style={styles.title}>{title}</Text>

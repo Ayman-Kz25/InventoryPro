@@ -69,6 +69,8 @@ export async function approveRegistration(
           approvalStatus: "approved",
           approvedBy: req.authUser!.id,
           approvedAt: new Date(),
+          reviewedBy: req.authUser!.id,
+          reviewedAt: new Date(),
         },
       },
       {
@@ -133,6 +135,8 @@ export async function rejectRegistration(
           approvalStatus: "rejected",
           approvedBy: null,
           approvedAt: null,
+          reviewedBy: req.authUser!.id,
+          reviewedAt: new Date(),
         },
       },
       {
@@ -163,6 +167,62 @@ export async function rejectRegistration(
       message: "Employee registration rejected.",
       data: {
         employee,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getRegistrationHistory(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const status = req.query.status as string | undefined;
+    const search = (req.query.search as string | undefined)?.trim();
+
+    const allowedStatuses = ["pending", "approved", "rejected"];
+
+    if (status && status !== "all" && !allowedStatuses.includes(status)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid registration status.",
+      });
+      return;
+    }
+
+    const filter: Record<string, unknown> = {
+      role: { $ne: "admin" },
+    };
+
+    if (status && status !== "all") {
+      filter.approvalStatus = status;
+    }
+
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { username: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const registrations = await User.find(filter)
+      .select(
+        "name username role requestedRole approvalStatus createdAt approvedBy approvedAt reviewedBy reviewedAt",
+      )
+      .populate("reviewedBy", "name username")
+      .populate("approvedBy", "name username")
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        registrations,
+        count: registrations.length,
       },
     });
   } catch (error) {

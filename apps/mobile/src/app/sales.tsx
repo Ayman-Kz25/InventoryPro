@@ -222,10 +222,10 @@ export default function SalesScreen() {
     setLastInvoice("");
   }
 
-  function completeSale() {
+  async function completeSale() {
     if (cart.length === 0) return;
 
-    const result = recordSale(cart);
+    const result = await recordSale(cart);
 
     if (!result.success) {
       setMessage(result.error);

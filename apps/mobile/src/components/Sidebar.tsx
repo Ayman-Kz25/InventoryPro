@@ -11,9 +11,12 @@ import {
   ClipboardList,
   AlertTriangle,
   BarChart3,
+  Users,
+  ClipboardClock,
 } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
 
 type SidebarProps = {
   activePage:
@@ -23,7 +26,9 @@ type SidebarProps = {
     | "Sales History"
     | "Stock History"
     | "Low Stock"
-    | "Reports";
+    | "Reports"
+    | "Admin Employees"
+    | "Registration History";
   isWide: boolean;
 };
 
@@ -45,6 +50,24 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
   const router = useRouter();
   const { colors } = useAppTheme();
   const [hasMounted, setHasMounted] = useState(false);
+  const { user } = useAuth();
+
+  const visibleNavigationItems =
+    user?.role === "admin"
+      ? [
+          ...navigationItems,
+          {
+            label: "Admin Employees",
+            route: "/admin" as const,
+            Icon: Users,
+          },
+          {
+            label: "Registration History",
+            route: "/registration-history" as const,
+            Icon: ClipboardClock,
+          },
+        ]
+      : navigationItems;
 
   useEffect(() => {
     setHasMounted(true);
@@ -207,14 +230,16 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
   if (!showDesktop) {
     return (
       <View style={styles.mobile}>
-        {navigationItems.map(({ label, route, Icon }) => {
+        {visibleNavigationItems.map(({ label, route, Icon }) => {
           const active = activePage === label;
           const shortLabel =
             label === "Sales History"
               ? "Sales"
               : label === "Stock History"
                 ? "History"
-                : label;
+                : label === "Registration History"
+                  ? "Requests"
+                  : label;
 
           return (
             <Pressable
@@ -260,7 +285,7 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
             <Text style={styles.sectionLabel}>MAIN MENU</Text>
           </View>
 
-          {navigationItems.map(({ label, route, Icon }) => {
+          {visibleNavigationItems.map(({ label, route, Icon }) => {
             const active = activePage === label;
 
             return (

@@ -1,63 +1,79 @@
-/**
- * Theme: "Lilac & Thread"
- * A palette for a garment shop that dresses newborns through 18-year-olds,
- * boys and girls alike. No greens, browns, oranges or yellows.
- *
- * - primary: indigo-violet, deep enough for teen ranges and rich on a hero panel
- * - accent: soft lilac, sits between "pink for girls" and "blue for boys",
- *   so it reads as gentle for newborns without picking a gender
- * - background / borders: faintly lavender-tinted white
- * - warning: magenta, so low-stock alerts stand out from the purple UI
- *   and stay distinct from the red used for danger
- * - success: sky blue (instead of the usual green)
- */
-
 export const lightColors = {
-  primary: "#5B4BC4",
-  primaryDark: "#4638A0",
-  navy: "#221F33",
-  navyLight: "#342F4A",
-  background: "#F8F7FC",
+  // Brand
+  primary: "#8065A8",
+  primaryDark: "#684F8D",
+  navy: "#342B43",
+  navyLight: "#51445F",
+
+  // Backgrounds
+  background: "#FAF8FC",
   surface: "#FFFFFF",
-  surfaceSecondary: "#F4F0FF",
-  text: "#221F33",
-  textSecondary: "#636079",
-  textMuted: "#9490A8",
+  surfaceSecondary: "#F1EDF7",
+
+  // Typography
+  text: "#30283A",
+  textSecondary: "#62596D",
+  textMuted: "#8A8194",
   textOnDark: "#FFFFFF",
-  border: "#E7E4F1",
-  accent: "#CDBBF5",
-  accentDark: "#A98FE8",
-  accentBackground: "#F0EAFE",
-  success: "#1F86C8",
-  successBackground: "#E6F3FC",
-  warning: "#B03A9A",
-  warningBackground: "#FCEBF8",
-  danger: "#D83A4E",
-  dangerBackground: "#FFEDEF",
+
+  // Borders
+  border: "#E5DEEB",
+
+  // Pastel accents
+  accent: "#E9DDF5",
+  accentDark: "#A58BC5",
+  accentBackground: "#F2ECF8",
+
+  // Success only
+  success: "#34764C",
+  successBackground: "#E6F3E9",
+
+  // Warning
+  warning: "#8B7028",
+  warningBackground: "#FAF2D5",
+
+  // Errors
+  danger: "#B94D59",
+  dangerBackground: "#FBEAEC",
 };
 
 export const darkColors = {
-  primary: "#6F60D8",
-  primaryDark: "#5B4BC4",
-  navy: "#16141F",
-  navyLight: "#25222F",
-  background: "#13111A",
-  surface: "#1D1A27",
-  surfaceSecondary: "#261F33",
-  text: "#F3F1FA",
-  textSecondary: "#B7B3C8",
-  textMuted: "#8A859D",
+  // Brand
+  primary: "#B69BD8",
+  primaryDark: "#9677C0",
+  navy: "#171321",
+  navyLight: "#282235",
+
+  // Backgrounds
+  background: "#17151D",
+  surface: "#211E29",
+  surfaceSecondary: "#2B2636",
+
+  // Typography
+  text: "#F4F0F8",
+  textSecondary: "#CEC5D8",
+  textMuted: "#A69BAF",
   textOnDark: "#FFFFFF",
-  border: "#332F44",
-  accent: "#A98FE8",
-  accentDark: "#CDBBF5",
-  accentBackground: "#30264A",
-  success: "#5DB4EC",
-  successBackground: "#1B3345",
-  warning: "#E277CC",
-  warningBackground: "#3D2338",
-  danger: "#F27F8F",
-  dangerBackground: "#40262B",
+
+  // Borders
+  border: "#40394B",
+
+  // Pastel accents
+  accent: "#55466A",
+  accentDark: "#C4AFE0",
+  accentBackground: "#332A40",
+
+  // Success only
+  success: "#83C997",
+  successBackground: "#253D2D",
+
+  // Warning
+  warning: "#E5CB78",
+  warningBackground: "#443B25",
+
+  // Errors
+  danger: "#F08C98",
+  dangerBackground: "#45282F",
 };
 
 export const spacing = {
@@ -70,7 +86,6 @@ export const spacing = {
   xxxl: 32,
 };
 
-// Slightly rounder than before: friendlier, like a children's label
 export const radius = {
   sm: 8,
   md: 12,

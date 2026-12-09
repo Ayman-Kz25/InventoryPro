@@ -15,9 +15,12 @@ type StockChange = {
   quantity: number;
 };
 
-export async function getSales(_req: Request, res: Response) {
+export async function getSales(req: Request, res: Response) {
   try {
-    const sales = await Sale.find().sort({ createdAt: -1 }).limit(200);
+    const filter =
+      req.authUser?.role === "salesman" ? { createdBy: req.authUser.id } : {};
+
+    const sales = await Sale.find(filter).sort({ createdAt: -1 }).limit(200);
 
     res.status(200).json({
       success: true,
@@ -44,7 +47,12 @@ export async function getSaleById(req: Request, res: Response) {
       return;
     }
 
-    const sale = await Sale.findOne({ id });
+    const filter =
+      req.authUser?.role === "salesman"
+        ? { id, createdBy: req.authUser.id }
+        : { id };
+
+    const sale = await Sale.findOne(filter);
 
     if (!sale) {
       res.status(404).json({
@@ -69,6 +77,14 @@ export async function createSale(req: Request, res: Response) {
   let movementIds: unknown[] = [];
 
   try {
+    if (!req.authUser) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+      return;
+    }
+
     const rawItems = req.body.items;
 
     if (!Array.isArray(rawItems) || rawItems.length === 0) {
@@ -182,7 +198,7 @@ export async function createSale(req: Request, res: Response) {
 
       if (!product) {
         throw new Error(
-          `Stock changed before the sale could be completed. Please refresh and try again.`,
+          "Stock changed before the sale could be completed. Please refresh and try again.",
         );
       }
 
@@ -197,6 +213,7 @@ export async function createSale(req: Request, res: Response) {
       invoiceNumber,
       items: saleItems,
       total,
+      createdBy: req.authUser.id,
     });
 
     createdSaleId = saleId;

@@ -4,6 +4,7 @@ import {
   getPendingRegistrations,
   approveRegistration,
   rejectRegistration,
+  getRegistrationHistory,
 } from "../controllers/admin.controller";
 
 import {
@@ -18,6 +19,8 @@ const router = Router();
 router.use(authenticate, requireApproved, authorizeRoles("admin"));
 
 router.get("/registrations/pending", getPendingRegistrations);
+
+router.get("/registrations/history", getRegistrationHistory);
 
 router.patch("/registrations/:id/approve", approveRegistration);
 

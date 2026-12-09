@@ -17,6 +17,7 @@ export interface ISale extends Document {
   invoiceNumber: string;
   items: ISaleItem[];
   total: number;
+  createdBy: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,6 +50,12 @@ const SaleSchema = new Schema<ISale>(
       },
     },
     total: { type: Number, required: true, min: 0 },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
   },
   { timestamps: true },
 );

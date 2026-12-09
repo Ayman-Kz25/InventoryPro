@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
 
-import User, { UserRole } from "../models/User";
+import User, { UserRole, ApprovalStatus } from "../models/User";
 import { getJwtAudience, getJwtIssuer, getJwtSecret } from "../config/auth";
 
 declare global {
@@ -12,6 +12,7 @@ declare global {
         name: string;
         username: string;
         role: UserRole;
+        approvalStatus: ApprovalStatus;
       };
     }
   }
@@ -68,7 +69,7 @@ export async function authenticate(
 
   try {
     const user = await User.findById(decoded.sub).select(
-      "name username role isActive",
+      "name username role approvalStatus isActive",
     );
 
     if (!user || !user.isActive) {
@@ -84,12 +85,41 @@ export async function authenticate(
       name: user.name,
       username: user.username,
       role: user.role,
+      approvalStatus: user.approvalStatus ?? "pending",
     };
 
     next();
   } catch (error) {
     next(error);
   }
+}
+
+export function requireApproved(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
+  if (!req.authUser) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required.",
+    });
+    return;
+  }
+
+  if (req.authUser.approvalStatus !== "approved") {
+    res.status(403).json({
+      success: false,
+      approvalStatus: req.authUser.approvalStatus,
+      message:
+        req.authUser.approvalStatus === "rejected"
+          ? "Your registration was rejected. Please contact the admin."
+          : "Your account is waiting for admin approval.",
+    });
+    return;
+  }
+
+  next();
 }
 
 export function authorizeRoles(...allowedRoles: UserRole[]) {

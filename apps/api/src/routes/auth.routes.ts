@@ -1,7 +1,13 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 
-import { login, getCurrentUser } from "../controllers/auth.controller";
+import {
+  register,
+  login,
+  refresh,
+  logout,
+  getCurrentUser,
+} from "../controllers/auth.controller";
 
 import { authenticate } from "../middleware/auth.middleware";
 
@@ -19,7 +25,32 @@ const loginLimiter = rateLimit({
   },
 });
 
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many refresh attempts. Please try again later.",
+  },
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many registration attempts. Please try again later.",
+  },
+});
+
 router.post("/login", loginLimiter, login);
+router.post("/register", registerLimiter, register);
+router.post("/refresh", refreshLimiter, refresh);
+router.post("/logout", logout);
 
 router.get("/me", authenticate, getCurrentUser);
 

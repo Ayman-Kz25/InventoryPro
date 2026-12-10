@@ -13,7 +13,9 @@ import {
   Plus,
   LogOut,
   ChevronRight,
+  ChevronDown,
   Sparkles,
+  UserRound,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 
@@ -34,20 +36,24 @@ export default function Header({
   onAction,
 }: HeaderProps) {
   const { colors, isDark, toggleTheme } = useAppTheme();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
   const { width } = useWindowDimensions();
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const isCompact = width < 520;
   const isSmall = width < 370;
+
+  const userInitial = user?.name?.trim().charAt(0).toUpperCase() || "U";
 
   async function handleLogout() {
     if (isLoggingOut) return;
 
     try {
       setIsLoggingOut(true);
+      setIsMenuOpen(false);
       await logout();
       router.replace("/login");
     } catch (error) {
@@ -55,6 +61,11 @@ export default function Header({
     } finally {
       setIsLoggingOut(false);
     }
+  }
+
+  function openProfile() {
+    setIsMenuOpen(false);
+    router.push("/profile");
   }
 
   const styles = StyleSheet.create({
@@ -73,6 +84,7 @@ export default function Header({
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
+      zIndex: 10,
     },
 
     brand: {
@@ -133,37 +145,118 @@ export default function Header({
     actions: {
       flexDirection: "row",
       alignItems: "center",
-      gap: isCompact ? 7 : 9,
+      gap: isCompact ? 7 : 10,
+      zIndex: 20,
     },
 
-    iconButton: {
-      width: 42,
-      height: 42,
-      borderRadius: 13,
+    accountContainer: {
+      position: "relative",
+      zIndex: 30,
+    },
+
+    accountButton: {
+      minHeight: 43,
+      flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
+      gap: 9,
+      paddingHorizontal: isCompact ? 7 : 11,
+      borderRadius: 13,
       backgroundColor: colors.surfaceSecondary,
       borderWidth: 1,
       borderColor: colors.border,
     },
 
-    logoutButton: {
-      width: isCompact ? 42 : undefined,
-      minWidth: 42,
-      height: 42,
-      flexDirection: "row",
+    avatar: {
+      width: 30,
+      height: 30,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
-      gap: 7,
-      paddingHorizontal: isCompact ? 0 : 13,
-      borderRadius: 13,
-      backgroundColor: colors.dangerBackground,
-      borderWidth: 1,
-      borderColor: colors.border,
-      opacity: isLoggingOut ? 0.6 : 1,
+      backgroundColor: colors.accentBackground,
     },
 
-    logoutText: {
+    avatarText: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: "900",
+    },
+
+    accountName: {
+      color: colors.text,
+      fontSize: 11,
+      fontWeight: "800",
+      maxWidth: 105,
+    },
+
+    accountRole: {
+      color: colors.textMuted,
+      fontSize: 9,
+      marginTop: 2,
+      textTransform: "capitalize",
+    },
+
+    dropdown: {
+      position: "absolute",
+      top: 51,
+      right: 0,
+      width: 225,
+      padding: 8,
+      borderRadius: 16,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      zIndex: 100,
+      elevation: 12,
+      shadowColor: "#000000",
+      shadowOffset: { width: 0, height: 7 },
+      shadowOpacity: 0.13,
+      shadowRadius: 14,
+    },
+
+    dropdownHeader: {
+      paddingHorizontal: 11,
+      paddingVertical: 11,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      marginBottom: 5,
+    },
+
+    dropdownName: {
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: "900",
+    },
+
+    dropdownUsername: {
+      color: colors.textMuted,
+      fontSize: 10,
+      marginTop: 4,
+    },
+
+    menuItem: {
+      minHeight: 43,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 11,
+      paddingHorizontal: 11,
+      borderRadius: 10,
+    },
+
+    menuItemText: {
+      flex: 1,
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+
+    menuDivider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginVertical: 5,
+    },
+
+    logoutMenuText: {
       color: colors.danger,
       fontSize: 12,
       fontWeight: "800",
@@ -269,35 +362,89 @@ export default function Header({
         </View>
 
         <View style={styles.actions}>
-          <Pressable
-            onPress={toggleTheme}
-            style={styles.iconButton}
-            accessibilityRole="button"
-            accessibilityLabel={
-              isDark ? "Switch to light mode" : "Switch to dark mode"
-            }
-          >
-            {isDark ? (
-              <Sun size={19} color={colors.text} />
-            ) : (
-              <Moon size={19} color={colors.text} />
-            )}
-          </Pressable>
+          <View style={styles.accountContainer}>
+            <Pressable
+              onPress={() => setIsMenuOpen((previous) => !previous)}
+              style={styles.accountButton}
+              accessibilityRole="button"
+              accessibilityLabel="Open account menu"
+              accessibilityState={{ expanded: isMenuOpen }}
+            >
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{userInitial}</Text>
+              </View>
 
-          <Pressable
-            onPress={handleLogout}
-            style={styles.logoutButton}
-            disabled={isLoggingOut}
-            accessibilityRole="button"
-            accessibilityLabel="Logout"
-          >
-            <LogOut size={16} color={colors.danger} />
-            {!isCompact && (
-              <Text style={styles.logoutText}>
-                {isLoggingOut ? "Logging out..." : "Logout"}
-              </Text>
+              {!isCompact && (
+                <View>
+                  <Text style={styles.accountName} numberOfLines={1}>
+                    {user?.name || "My Account"}
+                  </Text>
+                  <Text style={styles.accountRole}>{user?.role || "User"}</Text>
+                </View>
+              )}
+
+              <ChevronDown
+                size={15}
+                color={colors.textMuted}
+                style={{
+                  transform: [{ rotate: isMenuOpen ? "180deg" : "0deg" }],
+                }}
+              />
+            </Pressable>
+
+            {isMenuOpen && (
+              <View style={styles.dropdown}>
+                <View style={styles.dropdownHeader}>
+                  <Text style={styles.dropdownName}>
+                    {user?.name || "My Account"}
+                  </Text>
+                  <Text style={styles.dropdownUsername}>
+                    @{user?.username || "user"}
+                  </Text>
+                </View>
+
+                <Pressable
+                  style={styles.menuItem}
+                  onPress={openProfile}
+                  accessibilityRole="button"
+                >
+                  <UserRound size={17} color={colors.primary} />
+                  <Text style={styles.menuItemText}>My Profile</Text>
+                  <ChevronRight size={15} color={colors.textMuted} />
+                </Pressable>
+
+                <Pressable
+                  style={styles.menuItem}
+                  onPress={toggleTheme}
+                  accessibilityRole="button"
+                >
+                  {isDark ? (
+                    <Sun size={17} color={colors.textSecondary} />
+                  ) : (
+                    <Moon size={17} color={colors.textSecondary} />
+                  )}
+                  <Text style={styles.menuItemText}>
+                    {isDark ? "Light Mode" : "Dark Mode"}
+                  </Text>
+                  <ChevronRight size={15} color={colors.textMuted} />
+                </Pressable>
+
+                <View style={styles.menuDivider} />
+
+                <Pressable
+                  style={styles.menuItem}
+                  onPress={handleLogout}
+                  disabled={isLoggingOut}
+                  accessibilityRole="button"
+                >
+                  <LogOut size={17} color={colors.danger} />
+                  <Text style={styles.logoutMenuText}>
+                    {isLoggingOut ? "Logging out..." : "Logout"}
+                  </Text>
+                </Pressable>
+              </View>
             )}
-          </Pressable>
+          </View>
 
           {actionLabel && onAction && (
             <Pressable

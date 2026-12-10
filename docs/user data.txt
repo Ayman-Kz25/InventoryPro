@@ -1,0 +1,17 @@
+User 01:
+role: Admin
+name: Zia-ur-Rehman
+username: zeezain786
+password: ZeeZia@3979330
+
+User 02:
+role: manager
+name: Ayman Kz
+username: aymanKz
+password: aymankz25
+
+User 03:
+role: salesman
+name: Ali Khan
+username: ali_khan
+password: alikhan@786

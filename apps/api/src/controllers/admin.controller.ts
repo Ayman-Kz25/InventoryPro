@@ -229,3 +229,210 @@ export async function getRegistrationHistory(
     next(error);
   }
 }
+
+export async function getApprovedEmployees(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const search = (req.query.search as string | undefined)?.trim();
+    const role = req.query.role as string | undefined;
+    const status = req.query.status as string | undefined;
+
+    if (role && role !== "all" && role !== "manager" && role !== "salesman") {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee role.",
+      });
+      return;
+    }
+
+    if (
+      status &&
+      status !== "all" &&
+      status !== "active" &&
+      status !== "inactive"
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid employee status.",
+      });
+      return;
+    }
+
+    const filter: Record<string, unknown> = {
+      approvalStatus: "approved",
+      role: { $in: ["manager", "salesman"] },
+    };
+
+    if (role && role !== "all") {
+      filter.role = role;
+    }
+
+    if (status === "active") {
+      filter.isActive = true;
+    } else if (status === "inactive") {
+      filter.isActive = false;
+    }
+
+    if (search) {
+      const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      filter.$or = [
+        { name: { $regex: safeSearch, $options: "i" } },
+        { username: { $regex: safeSearch, $options: "i" } },
+      ];
+    }
+
+    const employees = await User.find(filter)
+      .select("name username role approvalStatus isActive createdAt")
+      .sort({ name: 1 })
+      .limit(200)
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        employees,
+        count: employees.length,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateEmployeeRole(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const { id } = req.params;
+  const { role } = req.body ?? {};
+
+  if (!mongoose.isValidObjectId(id)) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid employee ID.",
+    });
+    return;
+  }
+
+  if (role !== "manager" && role !== "salesman") {
+    res.status(400).json({
+      success: false,
+      message: "Role must be either manager or salesman.",
+    });
+    return;
+  }
+
+  if (id === String(req.authUser!.id)) {
+    res.status(400).json({
+      success: false,
+      message: "You cannot change your own role.",
+    });
+    return;
+  }
+
+  try {
+    const employee = await User.findOneAndUpdate(
+      {
+        _id: id,
+        approvalStatus: "approved",
+        role: { $in: ["manager", "salesman"] },
+      },
+      {
+        $set: { role: role as UserRole },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    ).select("name username role approvalStatus isActive");
+
+    if (!employee) {
+      res.status(404).json({
+        success: false,
+        message: "Approved employee not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Employee role updated successfully.",
+      data: { employee },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateEmployeeStatus(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const { id } = req.params;
+  const { isActive } = req.body ?? {};
+
+  if (!mongoose.isValidObjectId(id)) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid employee ID.",
+    });
+    return;
+  }
+
+  if (typeof isActive !== "boolean") {
+    res.status(400).json({
+      success: false,
+      message: "isActive must be true or false.",
+    });
+    return;
+  }
+
+  if (id === String(req.authUser!.id)) {
+    res.status(400).json({
+      success: false,
+      message: "You cannot change your own account status.",
+    });
+    return;
+  }
+
+  try {
+    const employee = await User.findOneAndUpdate(
+      {
+        _id: id,
+        approvalStatus: "approved",
+        role: { $in: ["manager", "salesman"] },
+      },
+      {
+        $set: { isActive },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    ).select("name username role approvalStatus isActive");
+
+    if (!employee) {
+      res.status(404).json({
+        success: false,
+        message: "Approved employee not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: isActive
+        ? "Employee account activated successfully."
+        : "Employee account deactivated successfully.",
+      data: { employee },
+    });
+  } catch (error) {
+    next(error);
+  }
+}

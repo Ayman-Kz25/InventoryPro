@@ -5,6 +5,9 @@ import {
   approveRegistration,
   rejectRegistration,
   getRegistrationHistory,
+  getApprovedEmployees,
+  updateEmployeeRole,
+  updateEmployeeStatus,
 } from "../controllers/admin.controller";
 
 import {
@@ -25,5 +28,12 @@ router.get("/registrations/history", getRegistrationHistory);
 router.patch("/registrations/:id/approve", approveRegistration);
 
 router.patch("/registrations/:id/reject", rejectRegistration);
+
+// Approved employee management
+router.get("/employees", getApprovedEmployees);
+
+router.patch("/employees/:id/role", updateEmployeeRole);
+
+router.patch("/employees/:id/status", updateEmployeeStatus);
 
 export default router;

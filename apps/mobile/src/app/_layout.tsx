@@ -1,20 +1,10 @@
-import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Redirect, Stack, useSegments } from "expo-router";
 
-import { ThemeProvider, useAppTheme } from "../context/ThemeContext";
+import { ThemeProvider } from "../context/ThemeContext";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { InventoryProvider } from "../context/InventoryContext";
 import { SalesProvider } from "../context/SalesContext";
-
-function LoadingScreen() {
-  const { colors } = useAppTheme();
-
-  return (
-    <View style={[styles.loading, { backgroundColor: colors.background }]}>
-      <ActivityIndicator size="large" color={colors.primary} />
-    </View>
-  );
-}
+import LoadingScreen from "../components/LoadingScreen";
 
 function AppProviders() {
   return (
@@ -29,11 +19,10 @@ function AppProviders() {
 function RootNavigator() {
   const { user, isLoading } = useAuth();
   const segments = useSegments();
-
   const currentRoute = segments[0];
 
   if (isLoading) {
-    return <LoadingScreen />;
+    return <LoadingScreen message="Restoring your session..." />;
   }
 
   if (!user) {
@@ -72,11 +61,3 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

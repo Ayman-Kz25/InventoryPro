@@ -7,6 +7,7 @@ import {
   Pressable,
   StyleSheet,
   useWindowDimensions,
+  TextInput,
 } from "react-native";
 import {
   Users,
@@ -15,6 +16,9 @@ import {
   RefreshCw,
   Clock,
   ShieldCheck,
+  Search,
+  UserCog,
+  Power,
 } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
@@ -30,6 +34,7 @@ type Employee = {
   role: "manager" | "salesman";
   requestedRole?: "manager" | "salesman";
   approvalStatus: "pending" | "approved" | "rejected";
+  isActive?: boolean;
   createdAt?: string;
 };
 
@@ -37,6 +42,14 @@ type PendingResponse = {
   success: boolean;
   data: {
     registrations: Employee[];
+    count: number;
+  };
+};
+
+type ApprovedEmployeesResponse = {
+  success: boolean;
+  data: {
+    employees: Employee[];
     count: number;
   };
 };
@@ -63,6 +76,13 @@ export default function AdminScreen() {
   const [confirmRejectId, setConfirmRejectId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  const [approvedEmployees, setApprovedEmployees] = useState<Employee[]>([]);
+  const [approvedLoading, setApprovedLoading] = useState(false);
+  const [employeeSearch, setEmployeeSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [employeeBusyId, setEmployeeBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     setHasMounted(true);
@@ -95,6 +115,96 @@ export default function AdminScreen() {
       setRefreshing(false);
     }
   }, []);
+
+  const loadApprovedEmployees = useCallback(async () => {
+    try {
+      setApprovedLoading(true);
+
+      const params = new URLSearchParams({
+        search: employeeSearch,
+        role: roleFilter,
+        status: statusFilter,
+      });
+
+      const response = await apiRequest<ApprovedEmployeesResponse>(
+        `/admin/employees?${params.toString()}`,
+      );
+
+      setApprovedEmployees(response.data.employees);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load approved employees.",
+      );
+    } finally {
+      setApprovedLoading(false);
+    }
+  }, [employeeSearch, roleFilter, statusFilter]);
+
+  useEffect(() => {
+    if (user?.role === "admin") {
+      loadApprovedEmployees();
+    }
+  }, [user?.role, loadApprovedEmployees]);
+
+  async function changeEmployeeRole(
+    employee: Employee,
+    role: "manager" | "salesman",
+  ) {
+    try {
+      setEmployeeBusyId(employee._id);
+      setError("");
+      setNotice("");
+
+      const response = await apiRequest<ActionResponse>(
+        `/admin/employees/${employee._id}/role`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ role }),
+        },
+      );
+
+      setNotice(`${employee.name}'s role changed to ${role}.`);
+      await loadApprovedEmployees();
+      console.log(response.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to change role.");
+    } finally {
+      setEmployeeBusyId(null);
+    }
+  }
+
+  async function toggleEmployeeStatus(employee: Employee) {
+    const nextStatus = employee.isActive === false;
+
+    try {
+      setEmployeeBusyId(employee._id);
+      setError("");
+      setNotice("");
+
+      const response = await apiRequest<ActionResponse>(
+        `/admin/employees/${employee._id}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ isActive: nextStatus }),
+        },
+      );
+
+      setNotice(
+        `${employee.name}'s account is now ${nextStatus ? "active" : "inactive"}.`,
+      );
+
+      await loadApprovedEmployees();
+      console.log(response.message);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to update account status.",
+      );
+    } finally {
+      setEmployeeBusyId(null);
+    }
+  }
 
   useEffect(() => {
     if (user?.role === "admin") {
@@ -430,6 +540,105 @@ export default function AdminScreen() {
       fontWeight: "700",
       marginTop: 12,
     },
+    employeeSection: {
+      marginTop: 35,
+    },
+    filterContainer: {
+      gap: 12,
+      marginBottom: 16,
+    },
+    searchInput: {
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 11,
+      paddingHorizontal: 13,
+      color: colors.text,
+      backgroundColor: colors.surface,
+      fontSize: 13,
+    },
+    filterRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    filterButton: {
+      paddingHorizontal: 13,
+      paddingVertical: 9,
+      borderRadius: 9,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    filterButtonActive: {
+      backgroundColor: colors.accentBackground,
+      borderColor: colors.primary,
+    },
+    filterText: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      fontWeight: "700",
+    },
+    filterTextActive: {
+      color: colors.primary,
+    },
+    employeeMeta: {
+      color: colors.textMuted,
+      fontSize: 11,
+      marginTop: 5,
+    },
+    statusBadge: {
+      alignSelf: "flex-start",
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 7,
+      backgroundColor: colors.successBackground,
+    },
+    inactiveBadge: {
+      backgroundColor: colors.dangerBackground,
+    },
+    statusText: {
+      color: colors.success,
+      fontSize: 10,
+      fontWeight: "800",
+    },
+    inactiveText: {
+      color: colors.danger,
+    },
+    managementActions: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 9,
+    },
+    managementButton: {
+      flexGrow: 1,
+      flexBasis: 120,
+      minHeight: 40,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 7,
+      borderRadius: 9,
+      paddingHorizontal: 9,
+      backgroundColor: colors.accentBackground,
+    },
+    managementButtonText: {
+      color: colors.primary,
+      fontSize: 11,
+      fontWeight: "800",
+    },
+    deactivateButton: {
+      backgroundColor: colors.dangerBackground,
+    },
+    deactivateText: {
+      color: colors.danger,
+    },
+    employeeCount: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: "600",
+      marginBottom: 12,
+    },
   });
 
   if (user?.role !== "admin") {
@@ -659,6 +868,242 @@ export default function AdminScreen() {
               );
             })
           )}
+        </View>
+        <View style={styles.employeeSection}>
+          <View style={styles.sectionHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sectionTitle}>Approved employees</Text>
+              <Text style={styles.sectionSubtitle}>
+                Manage employee roles and account access.
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={loadApprovedEmployees}
+              disabled={approvedLoading}
+              style={styles.refreshButton}
+            >
+              {approvedLoading ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <RefreshCw size={15} color={colors.primary} />
+              )}
+              <Text style={styles.refreshText}>Refresh</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.filterContainer}>
+            <View style={{ position: "relative", justifyContent: "center" }}>
+              <Search
+                size={17}
+                color={colors.textMuted}
+                style={{ position: "absolute", left: 13, zIndex: 1 }}
+              />
+              <TextInput
+                value={employeeSearch}
+                onChangeText={setEmployeeSearch}
+                placeholder="Search name or username..."
+                placeholderTextColor={colors.textMuted}
+                style={[styles.searchInput, { paddingLeft: 40 }]}
+              />
+            </View>
+
+            <Text style={styles.roleLabel}>FILTER BY ROLE</Text>
+            <View style={styles.filterRow}>
+              {[
+                { label: "All", value: "all" },
+                { label: "Manager", value: "manager" },
+                { label: "Salesman", value: "salesman" },
+              ].map((item) => {
+                const active = roleFilter === item.value;
+
+                return (
+                  <Pressable
+                    key={item.value}
+                    onPress={() => setRoleFilter(item.value)}
+                    style={[
+                      styles.filterButton,
+                      active && styles.filterButtonActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterText,
+                        active && styles.filterTextActive,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={styles.roleLabel}>FILTER BY ACCOUNT STATUS</Text>
+            <View style={styles.filterRow}>
+              {[
+                { label: "All", value: "all" },
+                { label: "Active", value: "active" },
+                { label: "Inactive", value: "inactive" },
+              ].map((item) => {
+                const active = statusFilter === item.value;
+
+                return (
+                  <Pressable
+                    key={item.value}
+                    onPress={() => setStatusFilter(item.value)}
+                    style={[
+                      styles.filterButton,
+                      active && styles.filterButtonActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterText,
+                        active && styles.filterTextActive,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <Text style={styles.employeeCount}>
+            Showing {approvedEmployees.length} approved employees (maximum 200)
+          </Text>
+
+          <View style={styles.list}>
+            {approvedLoading ? (
+              <View style={styles.loading}>
+                <ActivityIndicator size="large" color={colors.primary} />
+                <Text style={styles.loadingText}>
+                  Loading approved employees...
+                </Text>
+              </View>
+            ) : approvedEmployees.length === 0 ? (
+              <View style={styles.empty}>
+                <View style={styles.emptyIcon}>
+                  <UserCog size={29} color={colors.success} />
+                </View>
+                <Text style={styles.emptyTitle}>No employees found</Text>
+                <Text style={styles.emptyText}>
+                  Try changing your search or filters.
+                </Text>
+              </View>
+            ) : (
+              approvedEmployees.map((employee) => {
+                const isBusy = employeeBusyId === employee._id;
+                const isActive = employee.isActive !== false;
+
+                return (
+                  <View key={employee._id} style={styles.employee}>
+                    <View style={styles.employeeTop}>
+                      <View style={styles.avatar}>
+                        <Users size={21} color={colors.primary} />
+                      </View>
+
+                      <View style={styles.employeeInfo}>
+                        <Text style={styles.employeeName}>{employee.name}</Text>
+                        <Text style={styles.username}>
+                          @{employee.username}
+                        </Text>
+                        <Text style={styles.employeeMeta}>
+                          Current role:{" "}
+                          {employee.role === "manager" ? "Manager" : "Salesman"}
+                        </Text>
+                      </View>
+
+                      <View
+                        style={[
+                          styles.statusBadge,
+                          !isActive && styles.inactiveBadge,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.statusText,
+                            !isActive && styles.inactiveText,
+                          ]}
+                        >
+                          {isActive ? "ACTIVE" : "INACTIVE"}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View>
+                      <Text style={styles.roleLabel}>CHANGE ROLE</Text>
+                      <View style={styles.roleOptions}>
+                        {(["manager", "salesman"] as const).map((role) => {
+                          const selected = employee.role === role;
+
+                          return (
+                            <Pressable
+                              key={role}
+                              disabled={isBusy || selected || !isActive}
+                              onPress={() => changeEmployeeRole(employee, role)}
+                              style={[
+                                styles.roleButton,
+                                selected && styles.roleSelected,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.roleText,
+                                  selected && styles.roleTextSelected,
+                                ]}
+                              >
+                                {role === "manager" ? "Manager" : "Salesman"}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    <View style={styles.managementActions}>
+                      <Pressable
+                        disabled={isBusy}
+                        onPress={() => toggleEmployeeStatus(employee)}
+                        style={[
+                          styles.managementButton,
+                          !isActive && styles.approveButton,
+                          isActive && styles.deactivateButton,
+                        ]}
+                      >
+                        {isBusy ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={colors.primary}
+                          />
+                        ) : (
+                          <>
+                            <Power
+                              size={15}
+                              color={isActive ? colors.danger : colors.success}
+                            />
+                            <Text
+                              style={[
+                                styles.managementButtonText,
+                                isActive && styles.deactivateText,
+                                !isActive && styles.approveText,
+                              ]}
+                            >
+                              {isActive
+                                ? "Deactivate account"
+                                : "Activate account"}
+                            </Text>
+                          </>
+                        )}
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </View>
         </View>
       </ScrollView>
     </View>

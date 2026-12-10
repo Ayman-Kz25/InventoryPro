@@ -417,3 +417,106 @@ export async function getCurrentUser(
     },
   });
 }
+
+export async function updateMyProfile(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { name, username } = req.body ?? {};
+
+    if (
+      typeof name !== "string" ||
+      typeof username !== "string" ||
+      !name.trim() ||
+      !username.trim()
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Name and username are required.",
+      });
+      return;
+    }
+
+    const normalizedName = name.trim();
+    const normalizedUsername = username.trim().toLowerCase();
+
+    if (normalizedName.length < 2 || normalizedName.length > 80) {
+      res.status(400).json({
+        success: false,
+        message: "Name must be between 2 and 80 characters.",
+      });
+      return;
+    }
+
+    if (!/^[a-z0-9._-]{3,30}$/.test(normalizedUsername)) {
+      res.status(400).json({
+        success: false,
+        message:
+          "Username must be 3-30 characters and contain only letters, numbers, dots, underscores, or hyphens.",
+      });
+      return;
+    }
+
+    if (!req.authUser) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+      return;
+    }
+
+    const existingUser = await User.findOne({
+      username: normalizedUsername,
+      _id: { $ne: req.authUser.id },
+    });
+
+    if (existingUser) {
+      res.status(409).json({
+        success: false,
+        message: "This username is already in use.",
+      });
+      return;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.authUser.id,
+      {
+        $set: {
+          name: normalizedName,
+          username: normalizedUsername,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    ).select("name username role requestedRole approvalStatus");
+
+    if (!updatedUser) {
+      res.status(404).json({
+        success: false,
+        message: "User account not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      data: {
+        user: {
+          id: updatedUser._id.toString(),
+          name: updatedUser.name,
+          username: updatedUser.username,
+          role: updatedUser.role,
+          requestedRole: updatedUser.requestedRole,
+          approvalStatus: updatedUser.approvalStatus,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}

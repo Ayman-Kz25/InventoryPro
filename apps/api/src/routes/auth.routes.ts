@@ -7,6 +7,7 @@ import {
   refresh,
   logout,
   getCurrentUser,
+  updateMyProfile,
 } from "../controllers/auth.controller";
 
 import { authenticate } from "../middleware/auth.middleware";
@@ -53,5 +54,6 @@ router.post("/refresh", refreshLimiter, refresh);
 router.post("/logout", logout);
 
 router.get("/me", authenticate, getCurrentUser);
+router.patch("/me/profile", authenticate, updateMyProfile);
 
 export default router;

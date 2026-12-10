@@ -7,17 +7,15 @@ import {
   useWindowDimensions,
   Alert,
 } from "react-native";
-import { Search } from "lucide-react-native";
+import { Search, Layers3 } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
 import { useInventory } from "../context/InventoryContext";
-
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import AddProductModal, {
   type ProductDraft,
 } from "../components/AddProductModal";
-
 import ProductStats from "../components/products/ProductStats";
 import ProductSearch, {
   type ProductStockFilter,
@@ -25,20 +23,20 @@ import ProductSearch, {
 import ProductListItem from "../components/products/ProductListItem";
 import type { Product } from "../types/product";
 
-// Visual only: short row of stitches under each section heading
-const STITCHES = 5;
 const LOW_STOCK_THRESHOLD = 5;
+const STITCHES = 5;
+
+type ShelfRange = {
+  key: string;
+  label: string;
+  units: number;
+  color: string;
+};
 
 export default function ProductsScreen() {
   const { width } = useWindowDimensions();
-  const [isWide, setIsWide] = useState(false);
-  const [hasMounted, setHasMounted] = useState(false);
   const { colors } = useAppTheme();
-
-  useEffect(() => {
-    setIsWide(width >= 900);
-    setHasMounted(true);
-  }, [width]);
+  const isWide = width >= 980;
 
   const {
     products,
@@ -51,95 +49,73 @@ export default function ProductsScreen() {
   const [search, setSearch] = useState("");
   const [showProductModal, setShowProductModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-
-  // Product filters
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedSize, setSelectedSize] = useState("All");
   const [selectedColor, setSelectedColor] = useState("All");
   const [stockFilter, setStockFilter] = useState<ProductStockFilter>("all");
 
-  // Automatically build filter options from current inventory
   const availableCategories = useMemo(
     () =>
       Array.from(
-        new Set(
-          products.map((product) => product.category.trim()).filter(Boolean),
-        ),
+        new Set(products.map((p) => p.category.trim()).filter(Boolean)),
       ).sort((a, b) => a.localeCompare(b)),
     [products],
   );
-
   const availableSizes = useMemo(
     () =>
       Array.from(
         new Set(
-          products.flatMap((product) =>
-            product.variants
-              .map((variant) => variant.size.trim())
-              .filter(Boolean),
+          products.flatMap((p) =>
+            p.variants.map((v) => v.size.trim()).filter(Boolean),
           ),
         ),
       ).sort((a, b) => a.localeCompare(b)),
     [products],
   );
-
   const availableColors = useMemo(
     () =>
       Array.from(
         new Set(
-          products.flatMap((product) =>
-            product.variants
-              .map((variant) => variant.color.trim())
-              .filter(Boolean),
+          products.flatMap((p) =>
+            p.variants.map((v) => v.color.trim()).filter(Boolean),
           ),
         ),
       ).sort((a, b) => a.localeCompare(b)),
     [products],
   );
 
-  // Search and all selected filters are applied together
   const filteredProducts = useMemo(() => {
     const searchText = search.trim().toLowerCase();
-
     return products.filter((product) => {
       const matchesSearch =
         !searchText ||
         product.name.toLowerCase().includes(searchText) ||
         product.category.toLowerCase().includes(searchText) ||
         product.variants.some(
-          (variant) =>
-            variant.size.toLowerCase().includes(searchText) ||
-            variant.color.toLowerCase().includes(searchText),
+          (v) =>
+            v.size.toLowerCase().includes(searchText) ||
+            v.color.toLowerCase().includes(searchText),
         );
-
       const matchesCategory =
         selectedCategory === "All" ||
         product.category.toLowerCase() === selectedCategory.toLowerCase();
-
-      // Size, color and stock status must match the same variant
       const matchesVariant = product.variants.some((variant) => {
         const matchesSize =
           selectedSize === "All" ||
           variant.size.toLowerCase() === selectedSize.toLowerCase();
-
         const matchesColor =
           selectedColor === "All" ||
           variant.color.toLowerCase() === selectedColor.toLowerCase();
-
         let matchesStock = true;
-
-        if (stockFilter === "in-stock") {
+        if (stockFilter === "in-stock")
           matchesStock = variant.quantity > LOW_STOCK_THRESHOLD;
-        } else if (stockFilter === "low-stock") {
+        else if (stockFilter === "low-stock")
           matchesStock =
             variant.quantity > 0 && variant.quantity <= LOW_STOCK_THRESHOLD;
-        } else if (stockFilter === "out-of-stock") {
+        else if (stockFilter === "out-of-stock")
           matchesStock = variant.quantity <= 0;
-        }
-
         return matchesSize && matchesColor && matchesStock;
       });
-
       return matchesSearch && matchesCategory && matchesVariant;
     });
   }, [
@@ -151,76 +127,18 @@ export default function ProductsScreen() {
     stockFilter,
   ]);
 
-  function clearFilters() {
-    setSelectedCategory("All");
-    setSelectedSize("All");
-    setSelectedColor("All");
-    setStockFilter("all");
-  }
-
   const totalUnits = products.reduce(
     (total, product) =>
       total +
-      product.variants.reduce(
-        (variantTotal, variant) => variantTotal + variant.quantity,
-        0,
-      ),
+      product.variants.reduce((sum, variant) => sum + variant.quantity, 0),
     0,
   );
-
   const lowStockCount = products.reduce(
     (count, product) =>
       count +
-      product.variants.filter(
-        (variant) => variant.quantity <= LOW_STOCK_THRESHOLD,
-      ).length,
+      product.variants.filter((v) => v.quantity <= LOW_STOCK_THRESHOLD).length,
     0,
   );
-
-  function openAddModal() {
-    setEditingProduct(null);
-    setShowProductModal(true);
-  }
-
-  function openEditModal(product: Product) {
-    setEditingProduct(product);
-    setShowProductModal(true);
-  }
-
-  function closeProductModal() {
-    setShowProductModal(false);
-    setEditingProduct(null);
-  }
-
-  function handleSaveProduct(draft: ProductDraft) {
-    if (editingProduct) {
-      updateProduct(editingProduct.id, draft);
-    } else {
-      addProduct(draft);
-    }
-
-    closeProductModal();
-  }
-
-  function handleDeleteProduct(product: Product) {
-    Alert.alert(
-      "Delete product",
-      `Are you sure you want to delete "${product.name}"? This action cannot be undone.`,
-      [
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => deleteProduct(product.id),
-        },
-      ],
-    );
-  }
-
-  // ───────── Display only: the "shop front" at the top of the page ─────────
 
   const categoryUnits = products.reduce(
     (acc, product) => {
@@ -228,20 +146,16 @@ export default function ProductsScreen() {
         (sum, variant) => sum + variant.quantity,
         0,
       );
-      const key = String(product.category).trim().toLowerCase();
-
-      if (key === "newborn" || key === "boys" || key === "girls") {
+      const key = product.category.trim().toLowerCase();
+      if (key === "newborn" || key === "boys" || key === "girls")
         acc[key] += units;
-      } else {
-        acc.other += units;
-      }
-
+      else acc.other += units;
       return acc;
     },
     { newborn: 0, boys: 0, girls: 0, other: 0 },
   );
 
-  const shelfRanges = [
+  const shelfRanges: ShelfRange[] = [
     {
       key: "newborn",
       label: "Newborn",
@@ -272,286 +186,247 @@ export default function ProductsScreen() {
       : []),
   ];
 
-  // Keep the initial server and browser render consistent
-  const awningWidth = hasMounted ? width : 375;
-
-  const awningStripes = Math.min(
-    40,
-    Math.max(
-      8,
-      Math.floor((isWide ? awningWidth - 320 : awningWidth - 36) / 40),
-    ),
-  );
-
-  const patchPadding = isWide ? 26 : 16;
+  function clearFilters() {
+    setSelectedCategory("All");
+    setSelectedSize("All");
+    setSelectedColor("All");
+    setStockFilter("all");
+  }
+  function openAddModal() {
+    setEditingProduct(null);
+    setShowProductModal(true);
+  }
+  function openEditModal(product: Product) {
+    setEditingProduct(product);
+    setShowProductModal(true);
+  }
+  function closeProductModal() {
+    setShowProductModal(false);
+    setEditingProduct(null);
+  }
+  function handleSaveProduct(draft: ProductDraft) {
+    if (editingProduct) updateProduct(editingProduct.id, draft);
+    else addProduct(draft);
+    closeProductModal();
+  }
+  function handleDeleteProduct(product: Product) {
+    Alert.alert(
+      "Delete product",
+      `Are you sure you want to delete "${product.name}"? This action cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => deleteProduct(product.id),
+        },
+      ],
+    );
+  }
 
   const styles = StyleSheet.create({
-    app: {
-      flex: 1,
-      flexDirection: "row",
-      backgroundColor: colors.background,
-    },
-    main: {
-      flex: 1,
-    },
+    app: { flex: 1, flexDirection: "row", backgroundColor: colors.background },
+    main: { flex: 1 },
     content: {
-      paddingTop: 25,
-      paddingBottom: 55,
-      paddingHorizontal: isWide ? 42 : 18,
       width: "100%",
-      maxWidth: 1480,
+      maxWidth: 1500,
       alignSelf: "center",
+      paddingHorizontal: isWide ? 38 : 17,
+      paddingTop: isWide ? 25 : 15,
+      paddingBottom: 48,
     },
-
-    // ───────── Shop front ─────────
-    shop: {
-      marginTop: 14,
-      backgroundColor: colors.surface,
-      borderRadius: 32,
-      borderWidth: 1.5,
-      borderColor: colors.accent,
+    intro: {
+      marginTop: 18,
+      padding: isWide ? 30 : 22,
+      borderRadius: 26,
+      backgroundColor: colors.navy,
       overflow: "hidden",
     },
-    awning: {
-      flexDirection: "row",
-    },
-    awningStripe: {
-      flex: 1,
-      height: 52,
-      borderBottomLeftRadius: 999,
-      borderBottomRightRadius: 999,
-    },
-    shopBody: {
+    introTop: {
       flexDirection: isWide ? "row" : "column",
-      gap: isWide ? 36 : 24,
-      padding: isWide ? 32 : 22,
-      paddingTop: 22,
+      alignItems: isWide ? "center" : "flex-start",
+      justifyContent: "space-between",
+      gap: 22,
     },
-    shopLeft: {
-      flex: 1,
+    introCopy: { flex: 1 },
+    eyebrow: {
+      color: "#D5C8E7",
+      fontSize: 11,
+      fontWeight: "800",
+      letterSpacing: 1.8,
+      textTransform: "uppercase",
     },
-    shopEyebrow: {
-      color: colors.textSecondary,
+    introTitle: {
+      color: "#FFFFFF",
+      fontSize: isWide ? 30 : 25,
+      fontWeight: "800",
+      letterSpacing: -0.8,
+      marginTop: 9,
+    },
+    introDescription: {
+      color: "#D0C9D9",
       fontSize: 13,
-      fontWeight: "700",
+      lineHeight: 20,
+      marginTop: 7,
+      maxWidth: 500,
     },
-    shopNumber: {
-      color: colors.primary,
-      fontSize: isWide ? 88 : 68,
+    totalPanel: {
+      minWidth: isWide ? 190 : "100%",
+      padding: 17,
+      borderRadius: 19,
+      backgroundColor: "#453A56",
+      borderWidth: 1,
+      borderColor: "#625473",
+    },
+    totalLabel: { color: "#D6CDE0", fontSize: 11, fontWeight: "700" },
+    totalNumber: {
+      color: "#FFFFFF",
+      fontSize: 36,
       fontWeight: "800",
-      letterSpacing: isWide ? -5 : -4,
-      lineHeight: isWide ? 92 : 72,
-      marginTop: 8,
-    },
-    shopUnits: {
-      color: colors.text,
-      fontSize: 18,
-      fontWeight: "800",
-      letterSpacing: -0.4,
-      marginTop: 2,
-    },
-    shopMetaRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      gap: 10,
-      marginTop: 14,
-    },
-    shopMeta: {
-      color: colors.textSecondary,
-      fontSize: 14,
-    },
-    statusPill: {
-      paddingVertical: 6,
-      paddingHorizontal: 12,
-      borderRadius: 999,
-    },
-    statusPillText: {
-      fontSize: 12,
-      fontWeight: "800",
-    },
-    shopRight: {
-      flex: 1,
-      justifyContent: "center",
-    },
-    shelfTitle: {
-      color: colors.text,
-      fontSize: 15,
-      fontWeight: "800",
-    },
-    shelfSubtitle: {
-      color: colors.textMuted,
-      fontSize: 13,
+      letterSpacing: -1.4,
       marginTop: 3,
     },
-    shelfBar: {
+    totalCaption: { color: "#D6CDE0", fontSize: 11, marginTop: 1 },
+    statusLine: {
       flexDirection: "row",
-      height: 22,
+      alignItems: "center",
+      gap: 7,
+      marginTop: 13,
+    },
+    statusDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+      backgroundColor: lowStockCount > 0 ? "#F2B6BE" : "#8BD2A3",
+    },
+    statusText: { color: "#F2EAF8", fontSize: 11, fontWeight: "700" },
+    rangeCard: {
+      marginTop: 14,
+      padding: 20,
+      borderRadius: 22,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    rangeHeading: { color: colors.text, fontSize: 15, fontWeight: "800" },
+    rangeSubheading: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
+    rangeBar: {
+      flexDirection: "row",
+      height: 12,
       gap: 3,
-      marginTop: 16,
-      borderRadius: 11,
+      marginTop: 17,
+      borderRadius: 8,
       overflow: "hidden",
       backgroundColor: colors.border,
     },
-    shelfSegment: {
-      height: 22,
-    },
-    legend: {
-      marginTop: 16,
-      gap: 10,
-    },
-    legendRow: {
+    rangeSegment: { height: 12 },
+    rangeLegend: {
       flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
+      flexWrap: "wrap",
+      gap: 14,
+      marginTop: 15,
     },
-    legendDot: {
-      width: 10,
-      height: 10,
-      borderRadius: 5,
-    },
-    legendLabel: {
-      flex: 1,
-      color: colors.text,
-      fontSize: 14,
-      fontWeight: "700",
-    },
-    legendValue: {
+    legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+    legendDot: { width: 8, height: 8, borderRadius: 4 },
+    legendText: {
       color: colors.textSecondary,
-      fontSize: 14,
-      fontWeight: "700",
+      fontSize: 11,
+      fontWeight: "600",
     },
-
-    // ───────── Section headings ─────────
-    sectionHeader: {
-      marginTop: 40,
-      marginBottom: 18,
+    sectionHeader: { marginTop: 32, marginBottom: 15 },
+    sectionKicker: {
+      color: colors.primary,
+      fontSize: 10,
+      fontWeight: "800",
+      letterSpacing: 1.6,
+      textTransform: "uppercase",
     },
     sectionTitle: {
       color: colors.text,
-      fontSize: 26,
+      fontSize: 23,
       fontWeight: "800",
-      letterSpacing: -1,
+      letterSpacing: -0.7,
+      marginTop: 5,
     },
     sectionSubtitle: {
       color: colors.textSecondary,
-      fontSize: 14,
+      fontSize: 13,
       marginTop: 4,
     },
-    stitchRow: {
-      flexDirection: "row",
-      gap: 4,
-      marginTop: 12,
-    },
+    stitchRow: { flexDirection: "row", gap: 4, marginTop: 11 },
     stitch: {
-      width: 9,
+      width: 8,
       height: 3,
       borderRadius: 2,
       backgroundColor: colors.accentDark,
     },
-
-    // ───────── Product list: a sewn-on patch ─────────
-    patchOuter: {
-      backgroundColor: colors.accentBackground,
-      borderRadius: 38,
-      borderWidth: 1,
-      borderColor: colors.accent,
-      padding: 8,
-    },
-    patchInner: {
+    listPanel: {
       backgroundColor: colors.surface,
-      borderRadius: 30,
-      borderWidth: 2,
-      borderStyle: "dashed",
-      borderColor: colors.accentDark,
-      paddingHorizontal: patchPadding,
-      paddingTop: 22,
-      paddingBottom: 8,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: isWide ? 22 : 13,
     },
     panelHeader: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      gap: 12,
-      marginBottom: 18,
+      gap: 10,
+      marginBottom: 16,
     },
-    panelTitle: {
-      color: colors.text,
-      fontSize: 19,
-      fontWeight: "800",
-      letterSpacing: -0.5,
-    },
-    panelSubtitle: {
-      color: colors.textMuted,
-      fontSize: 13,
-      marginTop: 3,
-    },
+    panelTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
+    panelSubtitle: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
     countPill: {
-      paddingVertical: 8,
-      paddingHorizontal: 14,
-      borderRadius: 999,
       backgroundColor: colors.accentBackground,
+      paddingVertical: 7,
+      paddingHorizontal: 11,
+      borderRadius: 999,
     },
-    countPillText: {
-      color: colors.primary,
-      fontSize: 13,
-      fontWeight: "800",
-    },
-
-    // Empty state
+    countText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
     emptyState: {
       alignItems: "center",
-      paddingVertical: 48,
+      paddingVertical: 44,
+      paddingHorizontal: 16,
     },
     emptyIcon: {
-      width: 68,
-      height: 68,
-      borderRadius: 34,
-      borderWidth: 2,
-      borderStyle: "dashed",
-      borderColor: colors.accent,
+      width: 58,
+      height: 58,
+      borderRadius: 18,
       backgroundColor: colors.accentBackground,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 18,
+      marginBottom: 14,
     },
-    emptyTitle: {
-      color: colors.text,
-      fontSize: 17,
-      fontWeight: "800",
-    },
+    emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
     emptyDescription: {
       color: colors.textSecondary,
-      fontSize: 14,
+      fontSize: 13,
       marginTop: 6,
       textAlign: "center",
+      lineHeight: 19,
     },
-
     footer: {
       flexDirection: "row",
       justifyContent: "space-between",
       flexWrap: "wrap",
       gap: 8,
-      marginTop: 44,
-      paddingTop: 18,
+      marginTop: 32,
+      paddingTop: 17,
       borderTopWidth: 1,
       borderTopColor: colors.border,
     },
     footerText: {
       color: colors.textMuted,
-      fontSize: 12,
+      fontSize: 10,
+      fontWeight: "700",
+      letterSpacing: 0.5,
     },
   });
-
-  if (!hasMounted) {
-    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
-  }
 
   return (
     <>
       <View style={styles.app}>
-        <Sidebar activePage="Products" isWide={isWide} />
-
+        {isWide && <Sidebar activePage="Products" isWide={isWide} />}
         <ScrollView
           style={styles.main}
           contentContainerStyle={styles.content}
@@ -563,109 +438,82 @@ export default function ProductsScreen() {
             actionLabel="Add Product"
             onAction={openAddModal}
           />
-
           {!isWide && <Sidebar activePage="Products" isWide={false} />}
 
-          {/* Shop front */}
-          <View style={styles.shop}>
-            <View style={styles.awning}>
-              {Array.from({ length: awningStripes }).map((_, i) => (
-                <View
-                  key={i}
-                  style={[
-                    styles.awningStripe,
-                    {
-                      backgroundColor:
-                        i % 2 === 0 ? colors.primary : colors.accent,
-                    },
-                  ]}
-                />
-              ))}
-            </View>
-
-            <View style={styles.shopBody}>
-              <View style={styles.shopLeft}>
-                <Text style={styles.shopEyebrow}>Your stockroom</Text>
-                <Text style={styles.shopNumber}>{totalUnits}</Text>
-                <Text style={styles.shopUnits}>units on the shelves</Text>
-
-                <View style={styles.shopMetaRow}>
-                  <Text style={styles.shopMeta}>
-                    {products.length} products
-                  </Text>
-
-                  <View
-                    style={[
-                      styles.statusPill,
-                      {
-                        backgroundColor:
-                          lowStockCount > 0
-                            ? colors.dangerBackground
-                            : colors.successBackground,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusPillText,
-                        {
-                          color:
-                            lowStockCount > 0 ? colors.danger : colors.success,
-                        },
-                      ]}
-                    >
-                      {lowStockCount > 0
-                        ? `${lowStockCount} running low`
-                        : "All well stocked"}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.shopRight}>
-                <Text style={styles.shelfTitle}>Stock by age range</Text>
-                <Text style={styles.shelfSubtitle}>
-                  Where your units sit, newborn to teens
+          <View style={styles.intro}>
+            <View style={styles.introTop}>
+              <View style={styles.introCopy}>
+                <Text style={styles.eyebrow}>THREADSTOCK / YOUR STOCKROOM</Text>
+                <Text style={styles.introTitle}>
+                  Every garment, accounted for.
                 </Text>
-
-                <View style={styles.shelfBar}>
-                  {shelfRanges
-                    .filter((range) => range.units > 0)
-                    .map((range) => (
-                      <View
-                        key={range.key}
-                        style={[
-                          styles.shelfSegment,
-                          { flex: range.units, backgroundColor: range.color },
-                        ]}
-                      />
-                    ))}
-                </View>
-
-                <View style={styles.legend}>
-                  {shelfRanges.map((range) => (
-                    <View key={range.key} style={styles.legendRow}>
-                      <View
-                        style={[
-                          styles.legendDot,
-                          { backgroundColor: range.color },
-                        ]}
-                      />
-                      <Text style={styles.legendLabel}>{range.label}</Text>
-                      <Text style={styles.legendValue}>
-                        {range.units} units
-                      </Text>
-                    </View>
-                  ))}
+                <Text style={styles.introDescription}>
+                  A clear view of your clothing range, available quantities and
+                  items that need attention.
+                </Text>
+              </View>
+              <View style={styles.totalPanel}>
+                <Text style={styles.totalLabel}>TOTAL UNITS IN STOCK</Text>
+                <Text style={styles.totalNumber}>
+                  {totalUnits.toLocaleString()}
+                </Text>
+                <Text style={styles.totalCaption}>
+                  {products.length} products in your catalogue
+                </Text>
+                <View style={styles.statusLine}>
+                  <View style={styles.statusDot} />
+                  <Text style={styles.statusText}>
+                    {lowStockCount > 0
+                      ? `${lowStockCount} variants need attention`
+                      : "Stock levels look good"}
+                  </Text>
                 </View>
               </View>
             </View>
           </View>
 
+          <View style={styles.rangeCard}>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 9 }}
+            >
+              <Layers3 size={17} color={colors.primary} />
+              <Text style={styles.rangeHeading}>Stock mix by category</Text>
+            </View>
+            <Text style={styles.rangeSubheading}>
+              Units currently recorded across your garment ranges
+            </Text>
+            <View style={styles.rangeBar}>
+              {shelfRanges
+                .filter((range) => range.units > 0)
+                .map((range) => (
+                  <View
+                    key={range.key}
+                    style={[
+                      styles.rangeSegment,
+                      { flex: range.units, backgroundColor: range.color },
+                    ]}
+                  />
+                ))}
+            </View>
+            <View style={styles.rangeLegend}>
+              {shelfRanges.map((range) => (
+                <View key={range.key} style={styles.legendItem}>
+                  <View
+                    style={[styles.legendDot, { backgroundColor: range.color }]}
+                  />
+                  <Text style={styles.legendText}>
+                    {range.label}: {range.units}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Inventory Summary</Text>
+            <Text style={styles.sectionKicker}>At a glance</Text>
+            <Text style={styles.sectionTitle}>Inventory summary</Text>
             <Text style={styles.sectionSubtitle}>
-              Current product and stock totals
+              Your current catalogue and stock health.
             </Text>
             <View style={styles.stitchRow}>
               {Array.from({ length: STITCHES }).map((_, i) => (
@@ -673,7 +521,6 @@ export default function ProductsScreen() {
               ))}
             </View>
           </View>
-
           <ProductStats
             totalProducts={products.length}
             totalUnits={totalUnits}
@@ -682,9 +529,10 @@ export default function ProductsScreen() {
           />
 
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Product List</Text>
+            <Text style={styles.sectionKicker}>Manage your range</Text>
+            <Text style={styles.sectionTitle}>Product catalogue</Text>
             <Text style={styles.sectionSubtitle}>
-              Search, edit and adjust stock for every garment
+              Find a garment, review its variants, or update its stock.
             </Text>
             <View style={styles.stitchRow}>
               {Array.from({ length: STITCHES }).map((_, i) => (
@@ -693,77 +541,69 @@ export default function ProductsScreen() {
             </View>
           </View>
 
-          {/* Product list */}
-          <View style={styles.patchOuter}>
-            <View style={styles.patchInner}>
-              <View style={styles.panelHeader}>
-                <View>
-                  <Text style={styles.panelTitle}>All garments</Text>
-                  <Text style={styles.panelSubtitle}>
-                    {filteredProducts.length} products found
-                  </Text>
-                </View>
-
-                <View style={styles.countPill}>
-                  <Text style={styles.countPillText}>
-                    {filteredProducts.length} / {products.length}
-                  </Text>
-                </View>
+          <View style={styles.listPanel}>
+            <View style={styles.panelHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.panelTitle}>All garments</Text>
+                <Text style={styles.panelSubtitle}>
+                  {filteredProducts.length} matching products
+                </Text>
               </View>
-
-              <ProductSearch
-                value={search}
-                onChangeText={setSearch}
-                categories={availableCategories}
-                sizes={availableSizes}
-                colors={availableColors}
-                selectedCategory={selectedCategory}
-                selectedSize={selectedSize}
-                selectedColor={selectedColor}
-                stockFilter={stockFilter}
-                onCategoryChange={setSelectedCategory}
-                onSizeChange={setSelectedSize}
-                onColorChange={setSelectedColor}
-                onStockFilterChange={setStockFilter}
-                onClearFilters={clearFilters}
-              />
-
-              {filteredProducts.length > 0 ? (
-                filteredProducts.map((product, index) => (
-                  <ProductListItem
-                    key={product.id}
-                    product={product}
-                    isLast={index === filteredProducts.length - 1}
-                    onEdit={openEditModal}
-                    onDelete={handleDeleteProduct}
-                    onAdjustStock={(variantId, adjustment) =>
-                      adjustVariantStock(product.id, variantId, adjustment)
-                    }
-                  />
-                ))
-              ) : (
-                <View style={styles.emptyState}>
-                  <View style={styles.emptyIcon}>
-                    <Search size={26} color={colors.primary} />
-                  </View>
-
-                  <Text style={styles.emptyTitle}>No products found</Text>
-
-                  <Text style={styles.emptyDescription}>
-                    Try changing your search or filters.
-                  </Text>
-                </View>
-              )}
+              <View style={styles.countPill}>
+                <Text style={styles.countText}>
+                  {filteredProducts.length} / {products.length}
+                </Text>
+              </View>
             </View>
+            <ProductSearch
+              value={search}
+              onChangeText={setSearch}
+              categories={availableCategories}
+              sizes={availableSizes}
+              colors={availableColors}
+              selectedCategory={selectedCategory}
+              selectedSize={selectedSize}
+              selectedColor={selectedColor}
+              stockFilter={stockFilter}
+              onCategoryChange={setSelectedCategory}
+              onSizeChange={setSelectedSize}
+              onColorChange={setSelectedColor}
+              onStockFilterChange={setStockFilter}
+              onClearFilters={clearFilters}
+            />
+            {filteredProducts.length > 0 ? (
+              filteredProducts.map((product, index) => (
+                <ProductListItem
+                  key={product.id}
+                  product={product}
+                  isLast={index === filteredProducts.length - 1}
+                  onEdit={openEditModal}
+                  onDelete={handleDeleteProduct}
+                  onAdjustStock={(variantId, adjustment) =>
+                    adjustVariantStock(product.id, variantId, adjustment)
+                  }
+                />
+              ))
+            ) : (
+              <View style={styles.emptyState}>
+                <View style={styles.emptyIcon}>
+                  <Search size={23} color={colors.primary} />
+                </View>
+                <Text style={styles.emptyTitle}>No garments found</Text>
+                <Text style={styles.emptyDescription}>
+                  Try another search term or adjust your category, size, colour
+                  or stock filters.
+                </Text>
+              </View>
+            )}
           </View>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>InventoryPro</Text>
-            <Text style={styles.footerText}>Garment Inventory Management</Text>
+            <Text style={styles.footerText}>THREADSTOCK</Text>
+            <Text style={styles.footerText}>GARMENT INVENTORY</Text>
           </View>
         </ScrollView>
       </View>
-
       <AddProductModal
         visible={showProductModal}
         onClose={closeProductModal}

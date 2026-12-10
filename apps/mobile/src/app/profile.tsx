@@ -16,6 +16,9 @@ import {
   AtSign,
   ShieldCheck,
   Save,
+  CheckCircle2,
+  LockKeyhole,
+  Shirt,
 } from "lucide-react-native";
 
 import { useAppTheme } from "../context/ThemeContext";
@@ -48,7 +51,8 @@ export default function ProfileScreen() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
 
-  const isCompact = width < 600;
+  const isWide = width >= 980;
+  const isCompact = width < 560;
 
   const styles = StyleSheet.create({
     screen: {
@@ -57,111 +61,169 @@ export default function ProfileScreen() {
     },
     content: {
       width: "100%",
-      maxWidth: 760,
+      maxWidth: 1040,
       alignSelf: "center",
-      paddingHorizontal: isCompact ? 17 : 30,
-      paddingTop: 25,
-      paddingBottom: 50,
+      paddingHorizontal: isWide ? 38 : 17,
+      paddingTop: isWide ? 25 : 15,
+      paddingBottom: 48,
+    },
+    topLine: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 25,
     },
     backButton: {
+      minHeight: 40,
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      alignSelf: "flex-start",
-      paddingVertical: 10,
       paddingHorizontal: 13,
-      borderRadius: 12,
+      borderRadius: 11,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      marginBottom: 25,
     },
     backText: {
       color: colors.text,
       fontSize: 12,
       fontWeight: "800",
     },
+    brandLabel: {
+      color: colors.textMuted,
+      fontSize: 10,
+      fontWeight: "900",
+      letterSpacing: 1.7,
+    },
+    pageEyebrow: {
+      color: colors.primary,
+      fontSize: 10,
+      fontWeight: "900",
+      letterSpacing: 1.8,
+      marginBottom: 7,
+    },
     heading: {
       color: colors.text,
       fontSize: isCompact ? 29 : 35,
       fontWeight: "900",
-      letterSpacing: -1,
+      letterSpacing: -1.1,
     },
     subtitle: {
       color: colors.textSecondary,
       fontSize: 13,
       lineHeight: 20,
       marginTop: 7,
-      marginBottom: 25,
+      marginBottom: 23,
     },
-    profileCard: {
+    hero: {
       padding: isCompact ? 19 : 25,
-      borderRadius: 23,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderRadius: 22,
+      backgroundColor: colors.navy,
+      overflow: "hidden",
+      marginBottom: 17,
+    },
+    heroTop: {
+      flexDirection: isCompact ? "column" : "row",
+      alignItems: isCompact ? "flex-start" : "center",
+      gap: 16,
     },
     avatar: {
-      width: 76,
-      height: 76,
-      borderRadius: 25,
+      width: 68,
+      height: 68,
+      borderRadius: 21,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.accentBackground,
       borderWidth: 1,
-      borderColor: colors.border,
-      marginBottom: 16,
+      borderColor: colors.accentDark,
+    },
+    heroIdentity: {
+      flex: 1,
+      minWidth: 0,
+    },
+    heroEyebrow: {
+      color: colors.accentDark,
+      fontSize: 9,
+      fontWeight: "900",
+      letterSpacing: 1.8,
+      marginBottom: 5,
     },
     displayName: {
-      color: colors.text,
-      fontSize: 21,
+      color: colors.textOnDark,
+      fontSize: isCompact ? 20 : 23,
       fontWeight: "900",
     },
     displayUsername: {
-      color: colors.textMuted,
-      fontSize: 13,
+      color: "#D1C8DC",
+      fontSize: 12,
       marginTop: 5,
     },
-    rolePill: {
-      alignSelf: "flex-start",
-      paddingHorizontal: 11,
+    heroMeta: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      marginTop: 19,
+    },
+    metaPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 10,
       paddingVertical: 7,
-      borderRadius: 9,
-      backgroundColor: colors.accentBackground,
-      marginTop: 13,
+      borderRadius: 8,
+      backgroundColor: colors.navyLight,
+      borderWidth: 1,
+      borderColor: "#62566F",
     },
-    roleText: {
-      color: colors.primary,
-      fontSize: 10,
+    metaText: {
+      color: colors.textOnDark,
+      fontSize: 9,
       fontWeight: "900",
+      letterSpacing: 0.8,
       textTransform: "uppercase",
-      letterSpacing: 1,
     },
-    divider: {
-      height: 1,
-      backgroundColor: colors.border,
-      marginVertical: 23,
+    contentGrid: {
+      flexDirection: isWide ? "row" : "column",
+      alignItems: "stretch",
+      gap: 17,
+    },
+    formCard: {
+      flex: 1,
+      minWidth: 0,
+      padding: isCompact ? 18 : 24,
+      borderRadius: 20,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cardEyebrow: {
+      color: colors.primary,
+      fontSize: 9,
+      fontWeight: "900",
+      letterSpacing: 1.5,
+      marginBottom: 7,
     },
     sectionTitle: {
       color: colors.text,
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: "900",
-      marginBottom: 5,
     },
     sectionDescription: {
       color: colors.textMuted,
       fontSize: 12,
       lineHeight: 18,
-      marginBottom: 20,
+      marginTop: 6,
+      marginBottom: 21,
     },
     fieldLabel: {
       color: colors.textSecondary,
-      fontSize: 11,
-      fontWeight: "800",
+      fontSize: 10,
+      fontWeight: "900",
+      letterSpacing: 0.8,
       marginBottom: 8,
     },
     inputWrapper: {
-      minHeight: 49,
+      minHeight: 50,
       flexDirection: "row",
       alignItems: "center",
       gap: 11,
@@ -185,38 +247,107 @@ export default function ProfileScreen() {
       alignItems: "center",
       justifyContent: "center",
       gap: 9,
-      borderRadius: 13,
+      borderRadius: 12,
       backgroundColor: colors.primary,
-      marginTop: 8,
+      marginTop: 5,
       opacity: isSaving ? 0.65 : 1,
     },
     saveText: {
       color: colors.textOnDark,
-      fontSize: 13,
+      fontSize: 12,
       fontWeight: "900",
+      letterSpacing: 0.3,
     },
     message: {
       fontSize: 12,
       fontWeight: "700",
       lineHeight: 18,
-      marginTop: 14,
+      marginTop: 13,
     },
-    accountInfo: {
-      padding: 17,
-      borderRadius: 17,
+    sideColumn: {
+      width: isWide ? 290 : "100%",
+      gap: 14,
+    },
+    infoCard: {
+      padding: 19,
+      borderRadius: 18,
       backgroundColor: colors.surfaceSecondary,
-      marginTop: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
-    accountInfoRow: {
-      flexDirection: "row",
+    infoIcon: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
       alignItems: "center",
-      gap: 10,
+      justifyContent: "center",
+      backgroundColor: colors.accentBackground,
+      marginBottom: 13,
     },
-    accountInfoText: {
-      flex: 1,
+    infoTitle: {
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: "900",
+      marginBottom: 6,
+    },
+    infoText: {
       color: colors.textSecondary,
       fontSize: 11,
       lineHeight: 18,
+    },
+    securityCard: {
+      padding: 18,
+      borderRadius: 18,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    securityHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 9,
+    },
+    securityTitle: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "900",
+    },
+    securityText: {
+      color: colors.textMuted,
+      fontSize: 11,
+      lineHeight: 18,
+    },
+    footer: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 9,
+      paddingTop: 15,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    footerBrand: { flexDirection: "row", alignItems: "center", gap: 8 },
+    footerMark: {
+      width: 25,
+      height: 25,
+      borderRadius: 8,
+      backgroundColor: colors.accentBackground,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    footerBrandText: {
+      color: colors.textSecondary,
+      fontSize: 9,
+      fontWeight: "800",
+      letterSpacing: 1.2,
+    },
+    footerCaption: {
+      color: colors.textMuted,
+      fontSize: 8,
+      fontWeight: "700",
+      letterSpacing: 0.8,
     },
   });
 
@@ -278,104 +409,157 @@ export default function ProfileScreen() {
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <Pressable
-        style={styles.backButton}
-        onPress={() => router.replace("/")}
-        accessibilityRole="button"
-      >
-        <ArrowLeft size={16} color={colors.text} />
-        <Text style={styles.backText}>Back to dashboard</Text>
-      </Pressable>
+      <View style={styles.topLine}>
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.replace("/")}
+          accessibilityRole="button"
+        >
+          <ArrowLeft size={15} color={colors.text} />
+          <Text style={styles.backText}>Dashboard</Text>
+        </Pressable>
+        <Text style={styles.brandLabel}>THREADSTOCK</Text>
+      </View>
 
+      <Text style={styles.pageEyebrow}>ACCOUNT SETTINGS</Text>
       <Text style={styles.heading}>My Profile</Text>
       <Text style={styles.subtitle}>
         Manage your personal information and account details.
       </Text>
 
-      <View style={styles.profileCard}>
-        <View style={styles.avatar}>
-          <UserRound size={37} color={colors.primary} />
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View style={styles.avatar}>
+            <UserRound size={34} color={colors.primary} />
+          </View>
+          <View style={styles.heroIdentity}>
+            <Text style={styles.heroEyebrow}>YOUR ACCOUNT</Text>
+            <Text style={styles.displayName}>{user.name}</Text>
+            <Text style={styles.displayUsername}>@{user.username}</Text>
+          </View>
         </View>
-
-        <Text style={styles.displayName}>{user.name}</Text>
-        <Text style={styles.displayUsername}>@{user.username}</Text>
-
-        <View style={styles.rolePill}>
-          <Text style={styles.roleText}>{user.role}</Text>
+        <View style={styles.heroMeta}>
+          <View style={styles.metaPill}>
+            <ShieldCheck size={13} color={colors.accentDark} />
+            <Text style={styles.metaText}>{user.role}</Text>
+          </View>
+          <View style={styles.metaPill}>
+            <CheckCircle2
+              size={13}
+              color={
+                user.approvalStatus === "approved"
+                  ? colors.success
+                  : user.approvalStatus === "rejected"
+                    ? colors.danger
+                    : colors.warning
+              }
+            />
+            <Text style={styles.metaText}>{user.approvalStatus}</Text>
+          </View>
         </View>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.sectionTitle}>Personal information</Text>
-        <Text style={styles.sectionDescription}>
-          Update the name and username associated with your account.
-        </Text>
-
-        <Text style={styles.fieldLabel}>FULL NAME</Text>
-        <View style={styles.inputWrapper}>
-          <UserRound size={17} color={colors.textMuted} />
-          <TextInput
-            style={styles.input}
-            value={name}
-            onChangeText={setName}
-            placeholder="Enter your full name"
-            placeholderTextColor={colors.textMuted}
-            maxLength={80}
-            autoCapitalize="words"
-          />
-        </View>
-
-        <Text style={styles.fieldLabel}>USERNAME</Text>
-        <View style={styles.inputWrapper}>
-          <AtSign size={17} color={colors.textMuted} />
-          <TextInput
-            style={styles.input}
-            value={username}
-            onChangeText={setUsername}
-            placeholder="Enter your username"
-            placeholderTextColor={colors.textMuted}
-            maxLength={30}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-
-        <Pressable
-          style={styles.saveButton}
-          onPress={handleSave}
-          disabled={isSaving}
-          accessibilityRole="button"
-        >
-          {isSaving ? (
-            <ActivityIndicator color={colors.textOnDark} size="small" />
-          ) : (
-            <>
-              <Save size={16} color={colors.textOnDark} />
-              <Text style={styles.saveText}>Save changes</Text>
-            </>
-          )}
-        </Pressable>
-
-        {!!message && (
-          <Text
-            style={[
-              styles.message,
-              { color: error ? colors.danger : colors.success },
-            ]}
-          >
-            {message}
-          </Text>
-        )}
       </View>
 
-      <View style={styles.accountInfo}>
-        <View style={styles.accountInfoRow}>
-          <ShieldCheck size={20} color={colors.primary} />
-          <Text style={styles.accountInfoText}>
-            Your account role and approval status are managed by the admin. You
-            cannot change these settings from your profile.
+      <View style={styles.contentGrid}>
+        <View style={styles.formCard}>
+          <Text style={styles.cardEyebrow}>PERSONAL DETAILS</Text>
+          <Text style={styles.sectionTitle}>Edit your information</Text>
+          <Text style={styles.sectionDescription}>
+            Keep your name and username up to date. Your username must be
+            unique.
           </Text>
+
+          <Text style={styles.fieldLabel}>FULL NAME</Text>
+          <View style={styles.inputWrapper}>
+            <UserRound size={17} color={colors.textMuted} />
+            <TextInput
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="Enter your full name"
+              placeholderTextColor={colors.textMuted}
+              maxLength={80}
+              autoCapitalize="words"
+              returnKeyType="next"
+            />
+          </View>
+
+          <Text style={styles.fieldLabel}>USERNAME</Text>
+          <View style={styles.inputWrapper}>
+            <AtSign size={17} color={colors.textMuted} />
+            <TextInput
+              style={styles.input}
+              value={username}
+              onChangeText={setUsername}
+              placeholder="Enter your username"
+              placeholderTextColor={colors.textMuted}
+              maxLength={30}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+            />
+          </View>
+
+          <Pressable
+            style={styles.saveButton}
+            onPress={handleSave}
+            disabled={isSaving}
+            accessibilityRole="button"
+          >
+            {isSaving ? (
+              <ActivityIndicator color={colors.textOnDark} size="small" />
+            ) : (
+              <>
+                <Save size={15} color={colors.textOnDark} />
+                <Text style={styles.saveText}>Save changes</Text>
+              </>
+            )}
+          </Pressable>
+
+          {!!message && (
+            <Text
+              style={[
+                styles.message,
+                { color: error ? colors.danger : colors.success },
+              ]}
+            >
+              {message}
+            </Text>
+          )}
         </View>
+
+        <View style={styles.sideColumn}>
+          <View style={styles.infoCard}>
+            <View style={styles.infoIcon}>
+              <ShieldCheck size={20} color={colors.primary} />
+            </View>
+            <Text style={styles.infoTitle}>Account permissions</Text>
+            <Text style={styles.infoText}>
+              Your role and approval status are managed by the administrator.
+              You cannot change these settings from your profile.
+            </Text>
+          </View>
+
+          <View style={styles.securityCard}>
+            <View style={styles.securityHeader}>
+              <LockKeyhole size={16} color={colors.primary} />
+              <Text style={styles.securityTitle}>Account security</Text>
+            </View>
+            <Text style={styles.securityText}>
+              Profile changes are saved to your THREADSTOCK account. Choose a
+              username you can easily recognize and share with your team.
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.footer}>
+        <View style={styles.footerBrand}>
+          <View style={styles.footerMark}>
+            <Shirt size={13} color={colors.primary} />
+          </View>
+          <Text style={styles.footerBrandText}>THREADSTOCK</Text>
+        </View>
+        <Text style={styles.footerCaption}>GARMENT INVENTORY</Text>
       </View>
     </ScrollView>
   );

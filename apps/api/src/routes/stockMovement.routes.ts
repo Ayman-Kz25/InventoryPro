@@ -11,9 +11,12 @@ import {
 
 const router = Router();
 
-router.use(authenticate, requireApproved, authorizeRoles("admin", "manager"));
+router.use(authenticate, requireApproved);
 
+// All approved employees can view stock movement history.
 router.get("/", getStockMovements);
-router.post("/", createStockMovement);
+
+// Only admins and managers can record manual stock movements.
+router.post("/", authorizeRoles("admin", "manager"), createStockMovement);
 
 export default router;

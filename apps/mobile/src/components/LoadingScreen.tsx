@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -20,8 +20,11 @@ export default function LoadingScreen({
 }: LoadingScreenProps) {
   const { colors } = useAppTheme();
   const pulse = useRef(new Animated.Value(0)).current;
+  const [isLayoutReady, setIsLayoutReady] = useState(false);
 
   useEffect(() => {
+    if (!isLayoutReady) return;
+
     const animation = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, {
@@ -40,13 +43,15 @@ export default function LoadingScreen({
     );
 
     animation.start();
+
     return () => animation.stop();
-  }, [pulse]);
+  }, [isLayoutReady, pulse]);
 
   const scale = pulse.interpolate({
     inputRange: [0, 1],
     outputRange: [0.96, 1.04],
   });
+
   const opacity = pulse.interpolate({
     inputRange: [0, 1],
     outputRange: [0.78, 1],
@@ -55,7 +60,7 @@ export default function LoadingScreen({
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <View style={styles.content}>
-        <View style={styles.artwork}>
+        <View style={styles.artwork} onLayout={() => setIsLayoutReady(true)}>
           <View style={[styles.backSwatch, { backgroundColor: "#DFEFF8" }]} />
           <View style={[styles.frontSwatch, { backgroundColor: "#F7E0E9" }]} />
           <Animated.View

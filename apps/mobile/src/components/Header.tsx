@@ -1,6 +1,20 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Boxes, Sun, Moon, Plus, LogOut } from "lucide-react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
+import {
+  Shirt,
+  Sun,
+  Moon,
+  Plus,
+  LogOut,
+  ChevronRight,
+  Sparkles,
+} from "lucide-react-native";
 import { useRouter } from "expo-router";
 
 import { useAppTheme } from "../context/ThemeContext";
@@ -22,7 +36,12 @@ export default function Header({
   const { colors, isDark, toggleTheme } = useAppTheme();
   const { logout } = useAuth();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const isCompact = width < 520;
+  const isSmall = width < 370;
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -42,134 +61,217 @@ export default function Header({
     container: {
       marginBottom: 30,
     },
-    topBar: {
+
+    brandCard: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       flexWrap: "wrap",
-      gap: 16,
-      paddingBottom: 20,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    brand: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 11,
-    },
-    brandMark: {
-      width: 39,
-      height: 39,
-      borderRadius: 11,
-      backgroundColor: colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    brandName: {
-      color: colors.text,
-      fontSize: 17,
-      fontWeight: "800",
-      letterSpacing: -0.5,
-    },
-    brandTagline: {
-      color: colors.textMuted,
-      fontSize: 9,
-      fontWeight: "700",
-      letterSpacing: 1.4,
-      marginTop: 3,
-    },
-    actions: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 11,
-    },
-    themeButton: {
-      width: 42,
-      height: 42,
-      borderRadius: 11,
-      alignItems: "center",
-      justifyContent: "center",
+      gap: 15,
+      padding: isCompact ? 14 : 18,
+      borderRadius: 23,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
     },
+
+    brand: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 13,
+      flexShrink: 1,
+    },
+
+    brandArtwork: {
+      width: 49,
+      height: 49,
+      borderRadius: 16,
+      backgroundColor: colors.accentBackground,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    brandArtworkInner: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    brandName: {
+      color: colors.text,
+      fontSize: isSmall ? 15 : 18,
+      fontWeight: "900",
+      letterSpacing: isSmall ? 0.6 : 1.2,
+    },
+
+    brandCaptionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      marginTop: 5,
+    },
+
+    brandDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.primary,
+    },
+
+    brandCaption: {
+      color: colors.textMuted,
+      fontSize: 9,
+      fontWeight: "800",
+      letterSpacing: 1.7,
+    },
+
+    actions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: isCompact ? 7 : 9,
+    },
+
+    iconButton: {
+      width: 42,
+      height: 42,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+
     logoutButton: {
-      minHeight: 42,
+      width: isCompact ? 42 : undefined,
+      minWidth: 42,
+      height: 42,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 7,
-      paddingHorizontal: 13,
-      borderRadius: 10,
-      backgroundColor: colors.surface,
+      paddingHorizontal: isCompact ? 0 : 13,
+      borderRadius: 13,
+      backgroundColor: colors.dangerBackground,
       borderWidth: 1,
       borderColor: colors.border,
       opacity: isLoggingOut ? 0.6 : 1,
     },
+
     logoutText: {
       color: colors.danger,
       fontSize: 12,
-      fontWeight: "700",
+      fontWeight: "800",
     },
+
     actionButton: {
-      minHeight: 42,
+      minHeight: 43,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 9,
-      paddingHorizontal: 17,
-      borderRadius: 10,
+      gap: 7,
+      paddingHorizontal: isCompact ? 12 : 17,
+      borderRadius: 13,
       backgroundColor: colors.primary,
     },
+
     actionButtonText: {
-      color: "#FFFFFF",
+      color: colors.textOnDark,
       fontSize: 12,
-      fontWeight: "700",
+      fontWeight: "800",
     },
-    pageHeading: {
-      marginTop: 27,
+
+    headingCard: {
+      marginTop: 20,
+      paddingHorizontal: 3,
+      paddingTop: 3,
+    },
+
+    headingTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      marginBottom: 9,
+    },
+
+    headingIcon: {
+      width: 23,
+      height: 23,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.accentBackground,
+    },
+
+    headingEyebrow: {
+      color: colors.primary,
+      fontSize: 10,
+      fontWeight: "900",
+      letterSpacing: 1.5,
+      textTransform: "uppercase",
+    },
+
+    headingTitleRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      gap: 16,
-      flexWrap: "wrap",
+      gap: 12,
     },
-    pageTitleGroup: {
-      flex: 1,
-      minWidth: 200,
-    },
-    title: {
+
+    pageTitle: {
       color: colors.text,
-      fontSize: 29,
-      fontWeight: "800",
-      letterSpacing: -0.9,
+      fontSize: isCompact ? 28 : 34,
+      fontWeight: "900",
+      letterSpacing: -1.2,
+      flexShrink: 1,
     },
-    subtitle: {
+
+    pageSubtitle: {
       color: colors.textSecondary,
       fontSize: 13,
       lineHeight: 20,
       marginTop: 6,
+      maxWidth: 520,
+    },
+
+    headingAccent: {
+      width: 46,
+      height: 5,
+      borderRadius: 5,
+      backgroundColor: colors.accentDark,
+      marginTop: 15,
     },
   });
 
   return (
     <View style={styles.container}>
-      <View style={styles.topBar}>
+      <View style={styles.brandCard}>
         <View style={styles.brand}>
-          <View style={styles.brandMark}>
-            <Boxes size={20} color="#FFFFFF" strokeWidth={2.2} />
+          <View style={styles.brandArtwork}>
+            <View style={styles.brandArtworkInner}>
+              <Shirt size={23} color={colors.primary} strokeWidth={2} />
+            </View>
           </View>
 
           <View>
-            <Text style={styles.brandName}>InventoryPro</Text>
-            <Text style={styles.brandTagline}>GARMENT MANAGEMENT</Text>
+            <Text style={styles.brandName}>THREADSTOCK</Text>
+
+            <View style={styles.brandCaptionRow}>
+              <View style={styles.brandDot} />
+              <Text style={styles.brandCaption}>GARMENT INVENTORY</Text>
+            </View>
           </View>
         </View>
 
         <View style={styles.actions}>
           <Pressable
             onPress={toggleTheme}
-            style={styles.themeButton}
+            style={styles.iconButton}
             accessibilityRole="button"
             accessibilityLabel={
               isDark ? "Switch to light mode" : "Switch to dark mode"
@@ -189,26 +291,45 @@ export default function Header({
             accessibilityRole="button"
             accessibilityLabel="Logout"
           >
-            <LogOut size={17} color={colors.danger} />
-            <Text style={styles.logoutText}>
-              {isLoggingOut ? "Logging out..." : "Logout"}
-            </Text>
+            <LogOut size={16} color={colors.danger} />
+            {!isCompact && (
+              <Text style={styles.logoutText}>
+                {isLoggingOut ? "Logging out..." : "Logout"}
+              </Text>
+            )}
           </Pressable>
 
           {actionLabel && onAction && (
-            <Pressable onPress={onAction} style={styles.actionButton}>
-              <Plus size={17} color="#FFFFFF" strokeWidth={2.5} />
-              <Text style={styles.actionButtonText}>{actionLabel}</Text>
+            <Pressable
+              onPress={onAction}
+              style={styles.actionButton}
+              accessibilityRole="button"
+              accessibilityLabel={actionLabel}
+            >
+              <Plus size={17} color={colors.textOnDark} strokeWidth={2.5} />
+              {!isSmall && (
+                <Text style={styles.actionButtonText}>{actionLabel}</Text>
+              )}
             </Pressable>
           )}
         </View>
       </View>
 
-      <View style={styles.pageHeading}>
-        <View style={styles.pageTitleGroup}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+      <View style={styles.headingCard}>
+        <View style={styles.headingTop}>
+          <View style={styles.headingIcon}>
+            <Sparkles size={13} color={colors.primary} />
+          </View>
+          <Text style={styles.headingEyebrow}>THREADSTOCK WORKSPACE</Text>
         </View>
+
+        <View style={styles.headingTitleRow}>
+          <Text style={styles.pageTitle}>{title}</Text>
+        </View>
+
+        <Text style={styles.pageSubtitle}>{subtitle}</Text>
+
+        <View style={styles.headingAccent} />
       </View>
     </View>
   );

@@ -1,33 +1,30 @@
 Phase 1. Inventory and products
-
-- [ ] Add products
-- [ ] Edit product details
-- [ ] Delete products
-- [ ] Product categories
-- [ ] Product sizes and colors
-- [ ] Variant-wise stock quantities
-- [ ] Product search and filters
+- [x] Add products
+- [x] Edit product details
+- [x] Delete products
+- [x] Product categories
+- [x] Product sizes and colors
+- [x] Variant-wise stock quantities
+- [x] Product search and filters
 - [ ] Low-stock alerts
-- [ ] Stock adjustment
-- [ ] Stock movement history
+- [x] Stock adjustment
+- [x] Stock movement history
 - [ ] Inventory reports
-- [ ] Connect product management to backend
-
-
+- [x] Connect product management to backend
 Phase 2. Users and permissions
-
-- [ ] Admin account and login
-- [ ] Manager account and login
-- [ ] Salesman account and login
-- [ ] Role-based permissions
-- [ ] Password security
-- [ ] Create, edit and deactivate employee accounts
-- [ ] Restrict access to unauthorized features
+- [x] Admin account and login
+- [x] Manager account and login
+- [x] Salesman account and login
+- [x] Role-based permissions
+- [x] Password security
+- [x] Create and manage employee accounts
+- [x] Approve and reject employee registrations
+- [x] View registration history
+- [x] Change employee roles
+- [x] Activate and deactivate employee accounts
+- [x] Restrict access to unauthorized features
 - [ ] Record which employee performs each action
-
-
 Phase 3. Barcode management
-
 - [ ] Support manufacturer barcodes
 - [ ] Generate internal barcodes when missing
 - [ ] Unique barcode for every size/color variant
@@ -36,10 +33,7 @@ Phase 3. Barcode management
 - [ ] Scan using mobile camera
 - [ ] Support handheld barcode scanners
 - [ ] Print barcode stickers
-
-
 Phase 4. Sales and POS
-
 - [ ] Sales screen and shopping cart
 - [ ] Scan or search products
 - [ ] Select product variants
@@ -53,10 +47,18 @@ Phase 4. Sales and POS
 - [ ] Sales history
 - [ ] View individual salesman sales
 - [ ] Print or share receipts
-
-
+- [ ] Connect complete sales workflow to backend
+One-time bargaining price adjustment
+- [ ] Allow salesman to request a bargained price
+- [ ] Allow admin to approve or reject the requested price
+- [ ] Apply the approved price to that specific sale only
+- [ ] Keep the original product price unchanged
+- [ ] Record original price and approved selling price
+- [ ] Record which admin approved the adjustment
+- [ ] Record the reason for the price adjustment
+- [ ] Include the adjustment in the invoice and sales history
+- [ ] Prevent unauthorized employees from approving bargaining prices
 Phase 5. Discounts and vouchers
-
 - [ ] Admin creates product discounts
 - [ ] Percentage-based discounts
 - [ ] Fixed-amount discounts
@@ -69,10 +71,7 @@ Phase 5. Discounts and vouchers
 - [ ] Validate voucher before checkout
 - [ ] Rules for combining product discounts and vouchers
 - [ ] Record voucher redemption history
-
-
 Phase 6. Membership and customers
-
 - [ ] Register customers
 - [ ] Assign unique membership numbers
 - [ ] Create membership cards
@@ -84,10 +83,7 @@ Phase 6. Membership and customers
 - [ ] Customer membership points
 - [ ] Redeem membership points
 - [ ] Manage membership expiry or status
-
-
 Phase 7. Returns and exchanges
-
 - [ ] Find original sale by invoice
 - [ ] Return full or partial quantities
 - [ ] Record returned item's condition
@@ -97,10 +93,7 @@ Phase 7. Returns and exchanges
 - [ ] Process product exchanges
 - [ ] Reverse salesman incentive points
 - [ ] Record return history
-
-
 Phase 8. Salesman incentives and bonuses
-
 - [ ] Admin defines incentive rules
 - [ ] Fixed points per item
 - [ ] Percentage-based incentive points
@@ -111,10 +104,7 @@ Phase 8. Salesman incentives and bonuses
 - [ ] Monthly points summary
 - [ ] Admin approves monthly bonuses
 - [ ] Record bonus payments
-
-
 Phase 9. Audit logs and administration
-
 - [ ] Admin-only audit log access
 - [ ] Record product changes
 - [ ] Record stock adjustments
@@ -122,12 +112,10 @@ Phase 9. Audit logs and administration
 - [ ] Record discount and voucher changes
 - [ ] Record membership changes
 - [ ] Record incentive approvals
+- [ ] Record bargaining price approvals and rejections
 - [ ] View employee activity history
 - [ ] Manage system settings
-
-
 Phase 10. Reports and business overview
-
 - [ ] Daily sales report
 - [ ] Weekly and monthly sales reports
 - [ ] Salesman performance report
@@ -139,10 +127,8 @@ Phase 10. Reports and business overview
 - [ ] Membership reports
 - [ ] Return and refund reports
 - [ ] Incentive and bonus reports
-
-
+- [ ] Bargaining and price-adjustment reports
 Phase 11. Deployment and shop hardware
-
 - [ ] Central cloud database and API
 - [ ] Secure deployment
 - [ ] Connect multiple employee phones
@@ -153,13 +139,3 @@ Phase 11. Deployment and shop hardware
 - [ ] Barcode label printer support
 - [ ] Backup and recovery
 - [ ] Final security and business testing
-
-
-There are some business rules we still need your father's confirmation on:
-1. Can a product discount and customer voucher be combined?
-2. Can vouchers be used once or multiple times?
-3. Can membership discounts and vouchers be combined?
-4. Are membership points separate from salesman incentive points?
-5. Can customers redeem membership points for discounts?
-6. Who can approve refunds and exchanges?
-7. Who can change selling prices and product discounts?

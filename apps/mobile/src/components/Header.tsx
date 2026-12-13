@@ -1,23 +1,24 @@
 import React, { useState } from "react";
 import {
-  View,
-  Text,
+  ActivityIndicator,
   Pressable,
   StyleSheet,
+  Text,
+  View,
   useWindowDimensions,
 } from "react-native";
+import { useRouter } from "expo-router";
 import {
   Shirt,
   Sun,
   Moon,
   Plus,
   LogOut,
-  ChevronRight,
   ChevronDown,
-  Sparkles,
   UserRound,
+  Sparkles,
+  Check,
 } from "lucide-react-native";
-import { useRouter } from "expo-router";
 
 import { useAppTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
@@ -43,9 +44,8 @@ export default function Header({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const isCompact = width < 520;
-  const isSmall = width < 370;
-
+  const isCompact = width < 560;
+  const isSmall = width < 380;
   const userInitial = user?.name?.trim().charAt(0).toUpperCase() || "U";
 
   async function handleLogout() {
@@ -70,150 +70,136 @@ export default function Header({
 
   const styles = StyleSheet.create({
     container: {
-      marginBottom: 30,
+      marginBottom: 27,
+      zIndex: 20,
     },
-
-    brandCard: {
+    topBar: {
+      minHeight: 78,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       flexWrap: "wrap",
-      gap: 15,
-      padding: isCompact ? 14 : 18,
-      borderRadius: 23,
+      gap: 13,
+      paddingHorizontal: isCompact ? 13 : 17,
+      paddingVertical: 13,
+      borderRadius: 21,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      zIndex: 10,
+      zIndex: 20,
     },
-
     brand: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 13,
+      gap: 11,
       flexShrink: 1,
+      minWidth: 0,
     },
-
-    brandArtwork: {
-      width: 49,
-      height: 49,
-      borderRadius: 16,
+    brandMark: {
+      width: 47,
+      height: 47,
+      borderRadius: 15,
+      alignItems: "center",
+      justifyContent: "center",
       backgroundColor: colors.accentBackground,
       borderWidth: 1,
-      borderColor: colors.accent,
+      borderColor: colors.border,
+    },
+    brandMarkInner: {
+      width: 35,
+      height: 35,
+      borderRadius: 11,
       alignItems: "center",
       justifyContent: "center",
-    },
-
-    brandArtworkInner: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
       backgroundColor: colors.surface,
-      alignItems: "center",
-      justifyContent: "center",
     },
-
     brandName: {
       color: colors.text,
-      fontSize: isSmall ? 15 : 18,
+      fontSize: isSmall ? 14 : 17,
       fontWeight: "900",
-      letterSpacing: isSmall ? 0.6 : 1.2,
+      letterSpacing: isSmall ? 0.7 : 1.2,
     },
-
-    brandCaptionRow: {
+    brandMeta: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 5,
+      gap: 6,
       marginTop: 5,
     },
-
     brandDot: {
       width: 6,
       height: 6,
       borderRadius: 3,
       backgroundColor: colors.primary,
     },
-
     brandCaption: {
       color: colors.textMuted,
-      fontSize: 9,
-      fontWeight: "800",
-      letterSpacing: 1.7,
+      fontSize: 8,
+      fontWeight: "900",
+      letterSpacing: 1.5,
     },
-
     actions: {
       flexDirection: "row",
       alignItems: "center",
-      gap: isCompact ? 7 : 10,
-      zIndex: 20,
-    },
-
-    accountContainer: {
-      position: "relative",
+      gap: 9,
       zIndex: 30,
     },
-
+    accountContainer: {
+      position: "relative",
+      zIndex: 40,
+    },
     accountButton: {
-      minHeight: 43,
+      minHeight: 45,
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
       gap: 9,
-      paddingHorizontal: isCompact ? 7 : 11,
+      paddingHorizontal: isCompact ? 8 : 11,
       borderRadius: 13,
       backgroundColor: colors.surfaceSecondary,
       borderWidth: 1,
       borderColor: colors.border,
     },
-
     avatar: {
-      width: 30,
-      height: 30,
+      width: 31,
+      height: 31,
       borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.accentBackground,
     },
-
     avatarText: {
       color: colors.primary,
       fontSize: 13,
       fontWeight: "900",
     },
-
+    accountCopy: { maxWidth: 112 },
     accountName: {
       color: colors.text,
       fontSize: 11,
       fontWeight: "800",
-      maxWidth: 105,
     },
-
     accountRole: {
       color: colors.textMuted,
       fontSize: 9,
       marginTop: 2,
       textTransform: "capitalize",
     },
-
     dropdown: {
       position: "absolute",
-      top: 51,
+      top: 52,
       right: 0,
-      width: 225,
+      width: 226,
       padding: 8,
       borderRadius: 16,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
       zIndex: 100,
-      elevation: 12,
+      elevation: 14,
       shadowColor: "#000000",
       shadowOffset: { width: 0, height: 7 },
-      shadowOpacity: 0.13,
-      shadowRadius: 14,
+      shadowOpacity: 0.14,
+      shadowRadius: 15,
     },
-
     dropdownHeader: {
       paddingHorizontal: 11,
       paddingVertical: 11,
@@ -221,140 +207,115 @@ export default function Header({
       borderBottomColor: colors.border,
       marginBottom: 5,
     },
-
     dropdownName: {
       color: colors.text,
       fontSize: 13,
       fontWeight: "900",
     },
-
     dropdownUsername: {
       color: colors.textMuted,
       fontSize: 10,
       marginTop: 4,
     },
-
     menuItem: {
       minHeight: 43,
       flexDirection: "row",
       alignItems: "center",
-      gap: 11,
+      gap: 10,
       paddingHorizontal: 11,
       borderRadius: 10,
     },
-
     menuItemText: {
       flex: 1,
       color: colors.text,
       fontSize: 12,
       fontWeight: "700",
     },
-
     menuDivider: {
       height: 1,
       backgroundColor: colors.border,
       marginVertical: 5,
     },
-
-    logoutMenuText: {
+    logoutText: {
+      flex: 1,
       color: colors.danger,
       fontSize: 12,
       fontWeight: "800",
     },
-
     actionButton: {
-      minHeight: 43,
+      minHeight: 45,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 7,
-      paddingHorizontal: isCompact ? 12 : 17,
+      paddingHorizontal: isCompact ? 12 : 16,
       borderRadius: 13,
       backgroundColor: colors.primary,
     },
-
     actionButtonText: {
       color: colors.textOnDark,
-      fontSize: 12,
-      fontWeight: "800",
+      fontSize: 11,
+      fontWeight: "900",
     },
-
-    headingCard: {
-      marginTop: 20,
+    pageHeading: {
+      paddingTop: 22,
       paddingHorizontal: 3,
-      paddingTop: 3,
     },
-
-    headingTop: {
+    eyebrow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 7,
       marginBottom: 9,
     },
-
-    headingIcon: {
-      width: 23,
-      height: 23,
+    eyebrowIcon: {
+      width: 24,
+      height: 24,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.accentBackground,
     },
-
-    headingEyebrow: {
+    eyebrowText: {
       color: colors.primary,
-      fontSize: 10,
+      fontSize: 9,
       fontWeight: "900",
       letterSpacing: 1.5,
-      textTransform: "uppercase",
     },
-
-    headingTitleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-    },
-
-    pageTitle: {
+    title: {
       color: colors.text,
-      fontSize: isCompact ? 28 : 34,
+      fontSize: isCompact ? 27 : 34,
       fontWeight: "900",
-      letterSpacing: -1.2,
+      letterSpacing: -1.1,
       flexShrink: 1,
     },
-
-    pageSubtitle: {
+    subtitle: {
       color: colors.textSecondary,
       fontSize: 13,
       lineHeight: 20,
       marginTop: 6,
-      maxWidth: 520,
+      maxWidth: 560,
     },
-
-    headingAccent: {
-      width: 46,
-      height: 5,
-      borderRadius: 5,
+    titleAccent: {
+      width: 43,
+      height: 4,
+      borderRadius: 4,
       backgroundColor: colors.accentDark,
-      marginTop: 15,
+      marginTop: 14,
     },
   });
 
   return (
     <View style={styles.container}>
-      <View style={styles.brandCard}>
+      <View style={styles.topBar}>
         <View style={styles.brand}>
-          <View style={styles.brandArtwork}>
-            <View style={styles.brandArtworkInner}>
-              <Shirt size={23} color={colors.primary} strokeWidth={2} />
+          <View style={styles.brandMark}>
+            <View style={styles.brandMarkInner}>
+              <Shirt size={22} color={colors.primary} strokeWidth={2.1} />
             </View>
           </View>
-
           <View>
             <Text style={styles.brandName}>THREADSTOCK</Text>
-
-            <View style={styles.brandCaptionRow}>
+            <View style={styles.brandMeta}>
               <View style={styles.brandDot} />
               <Text style={styles.brandCaption}>GARMENT INVENTORY</Text>
             </View>
@@ -373,16 +334,14 @@ export default function Header({
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>{userInitial}</Text>
               </View>
-
               {!isCompact && (
-                <View>
+                <View style={styles.accountCopy}>
                   <Text style={styles.accountName} numberOfLines={1}>
                     {user?.name || "My Account"}
                   </Text>
                   <Text style={styles.accountRole}>{user?.role || "User"}</Text>
                 </View>
               )}
-
               <ChevronDown
                 size={15}
                 color={colors.textMuted}
@@ -395,7 +354,7 @@ export default function Header({
             {isMenuOpen && (
               <View style={styles.dropdown}>
                 <View style={styles.dropdownHeader}>
-                  <Text style={styles.dropdownName}>
+                  <Text style={styles.dropdownName} numberOfLines={1}>
                     {user?.name || "My Account"}
                   </Text>
                   <Text style={styles.dropdownUsername}>
@@ -410,7 +369,7 @@ export default function Header({
                 >
                   <UserRound size={17} color={colors.primary} />
                   <Text style={styles.menuItemText}>My Profile</Text>
-                  <ChevronRight size={15} color={colors.textMuted} />
+                  <Check size={14} color={colors.textMuted} />
                 </Pressable>
 
                 <Pressable
@@ -426,7 +385,7 @@ export default function Header({
                   <Text style={styles.menuItemText}>
                     {isDark ? "Light Mode" : "Dark Mode"}
                   </Text>
-                  <ChevronRight size={15} color={colors.textMuted} />
+                  <Check size={14} color={colors.textMuted} />
                 </Pressable>
 
                 <View style={styles.menuDivider} />
@@ -437,8 +396,12 @@ export default function Header({
                   disabled={isLoggingOut}
                   accessibilityRole="button"
                 >
-                  <LogOut size={17} color={colors.danger} />
-                  <Text style={styles.logoutMenuText}>
+                  {isLoggingOut ? (
+                    <ActivityIndicator size="small" color={colors.danger} />
+                  ) : (
+                    <LogOut size={17} color={colors.danger} />
+                  )}
+                  <Text style={styles.logoutText}>
                     {isLoggingOut ? "Logging out..." : "Logout"}
                   </Text>
                 </Pressable>
@@ -453,7 +416,7 @@ export default function Header({
               accessibilityRole="button"
               accessibilityLabel={actionLabel}
             >
-              <Plus size={17} color={colors.textOnDark} strokeWidth={2.5} />
+              <Plus size={16} color={colors.textOnDark} strokeWidth={2.5} />
               {!isSmall && (
                 <Text style={styles.actionButtonText}>{actionLabel}</Text>
               )}
@@ -462,21 +425,16 @@ export default function Header({
         </View>
       </View>
 
-      <View style={styles.headingCard}>
-        <View style={styles.headingTop}>
-          <View style={styles.headingIcon}>
+      <View style={styles.pageHeading}>
+        <View style={styles.eyebrow}>
+          <View style={styles.eyebrowIcon}>
             <Sparkles size={13} color={colors.primary} />
           </View>
-          <Text style={styles.headingEyebrow}>THREADSTOCK WORKSPACE</Text>
+          <Text style={styles.eyebrowText}>THREADSTOCK WORKSPACE</Text>
         </View>
-
-        <View style={styles.headingTitleRow}>
-          <Text style={styles.pageTitle}>{title}</Text>
-        </View>
-
-        <Text style={styles.pageSubtitle}>{subtitle}</Text>
-
-        <View style={styles.headingAccent} />
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
+        <View style={styles.titleAccent} />
       </View>
     </View>
   );

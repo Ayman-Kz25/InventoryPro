@@ -57,12 +57,17 @@ type SingleSaleResponse = {
 
 type BargainingResponse = {
   success: boolean;
-  data: BargainingRequest[];
+  data: {
+    requests: BargainingRequest[];
+    count: number;
+  };
 };
 
 type SingleBargainingResponse = {
   success: boolean;
-  data: BargainingRequest;
+  data: {
+    request: BargainingRequest;
+  };
   message?: string;
 };
 
@@ -86,7 +91,7 @@ export function SalesProvider({ children }: { children: ReactNode }) {
   async function refreshBargainingRequests() {
     try {
       const response = await apiRequest<BargainingResponse>("/bargaining/my");
-      setBargainingRequests(response.data);
+      setBargainingRequests(response.data.requests);
     } catch (error) {
       console.error("Failed to load bargaining requests:", error);
       throw error;
@@ -121,7 +126,7 @@ export function SalesProvider({ children }: { children: ReactNode }) {
         const response = await apiRequest<BargainingResponse>("/bargaining/my");
 
         if (active) {
-          setBargainingRequests(response.data);
+          setBargainingRequests(response.data.requests);
         }
       } catch (error) {
         console.error("Failed to load bargaining requests:", error);
@@ -161,8 +166,8 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       );
 
       setBargainingRequests((previous) => [
-        response.data,
-        ...previous.filter((item) => item._id !== response.data._id),
+        response.data.request,
+        ...previous.filter((item) => item._id !== response.data.request._id),
       ]);
 
       return { success: true };
@@ -257,7 +262,15 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       setSales((previous) => [sale, ...previous]);
 
       await refreshInventory();
-      await refreshBargainingRequests();
+
+      try {
+        await refreshBargainingRequests();
+      } catch (refreshError) {
+        console.error(
+          "Sale completed, but bargaining requests could not refresh:",
+          refreshError,
+        );
+      }
 
       return {
         success: true,

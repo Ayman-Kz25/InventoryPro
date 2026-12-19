@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   useWindowDimensions,
+  Modal,
 } from "react-native";
 import {
   Search,
@@ -59,12 +60,19 @@ export default function SalesScreen() {
   const isWide = width >= 980;
   const { colors } = useAppTheme();
   const { products } = useInventory();
-  const { recordSale } = useSales();
+  const { recordSale, bargainingRequests, createBargainingRequest } =
+    useSales();
 
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<SaleCartItem[]>([]);
   const [message, setMessage] = useState("");
   const [lastInvoice, setLastInvoice] = useState("");
+
+  const [selectedBargainingItem, setSelectedBargainingItem] =
+    useState<SaleCartItem | null>(null);
+  const [requestedPrice, setRequestedPrice] = useState("");
+  const [bargainingReason, setBargainingReason] = useState("");
+  const [submittingBargaining, setSubmittingBargaining] = useState(false);
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -88,20 +96,38 @@ export default function SalesScreen() {
         const variant = product?.variants.find(
           (item) => item.id === cartItem.variantId,
         );
+
         if (!product || !variant) return [];
+
+        const approvedRequest = cartItem.bargainingRequestId
+          ? bargainingRequests.find(
+              (request) =>
+                request._id === cartItem.bargainingRequestId &&
+                request.status === "approved" &&
+                !request.usedAt &&
+                request.productId === cartItem.productId &&
+                request.variantId === cartItem.variantId &&
+                request.quantity === cartItem.quantity,
+            )
+          : undefined;
+
+        const unitPrice = approvedRequest?.requestedUnitPrice ?? product.price;
+
         return [
           {
             ...cartItem,
             productName: product.name,
             size: variant.size,
             color: variant.color,
-            unitPrice: product.price,
+            unitPrice,
+            originalUnitPrice: product.price,
+            approvedRequest,
             available: variant.quantity,
-            subtotal: product.price * cartItem.quantity,
+            subtotal: unitPrice * cartItem.quantity,
           },
         ];
       }),
-    [cart, products],
+    [cart, products, bargainingRequests],
   );
 
   const cartTotal = cartDetails.reduce(
@@ -170,7 +196,11 @@ export default function SalesScreen() {
           const nextQuantity = item.quantity + adjustment;
           if (nextQuantity <= 0) return null;
           if (!variant || nextQuantity > variant.quantity) return item;
-          return { ...item, quantity: nextQuantity };
+          return {
+            ...item,
+            quantity: nextQuantity,
+            bargainingRequestId: undefined,
+          };
         })
         .filter((item): item is SaleCartItem => item !== null),
     );
@@ -184,6 +214,98 @@ export default function SalesScreen() {
     );
     setMessage("");
     setLastInvoice("");
+  }
+
+  function openBargainingForm(item: SaleCartItem) {
+    const product = products.find((entry) => entry.id === item.productId);
+
+    if (!product) return;
+
+    setSelectedBargainingItem(item);
+    setRequestedPrice("");
+    setBargainingReason("");
+  }
+
+  function closeBargainingForm() {
+    if (submittingBargaining) return;
+
+    setSelectedBargainingItem(null);
+    setRequestedPrice("");
+    setBargainingReason("");
+  }
+
+  async function submitBargainingRequest() {
+    if (!selectedBargainingItem) return;
+
+    const product = products.find(
+      (entry) => entry.id === selectedBargainingItem.productId,
+    );
+
+    const price = Number(requestedPrice);
+    const reason = bargainingReason.trim();
+
+    if (!product) {
+      setMessage("Product not found.");
+      return;
+    }
+
+    if (!Number.isFinite(price) || price <= 0 || price >= product.price) {
+      setMessage(`Enter a price below ${formatPrice(product.price)}.`);
+      return;
+    }
+
+    if (!reason) {
+      setMessage("Please enter the customer's bargaining reason.");
+      return;
+    }
+
+    setSubmittingBargaining(true);
+
+    const result = await createBargainingRequest({
+      productId: selectedBargainingItem.productId,
+      variantId: selectedBargainingItem.variantId,
+      quantity: selectedBargainingItem.quantity,
+      requestedUnitPrice: price,
+      reason,
+    });
+
+    setSubmittingBargaining(false);
+
+    if (!result.success) {
+      setMessage(result.error || "Unable to submit the request.");
+      return;
+    }
+
+    setMessage("Bargaining request submitted for admin approval.");
+    closeBargainingForm();
+  }
+
+  function applyApprovedPrice(requestId: string) {
+    setCart((previous) =>
+      previous.map((item) => {
+        const request = bargainingRequests.find(
+          (entry) => entry._id === requestId,
+        );
+
+        if (
+          !request ||
+          request.status !== "approved" ||
+          request.usedAt ||
+          request.productId !== item.productId ||
+          request.variantId !== item.variantId ||
+          request.quantity !== item.quantity
+        ) {
+          return item;
+        }
+
+        return {
+          ...item,
+          bargainingRequestId: requestId,
+        };
+      }),
+    );
+
+    setMessage("");
   }
 
   async function completeSale() {
@@ -593,6 +715,125 @@ export default function SalesScreen() {
                           <Text style={styles.removeText}>Remove</Text>
                         </Pressable>
                       </View>
+
+                      {(() => {
+                        const relatedRequests = bargainingRequests
+                          .filter(
+                            (request) =>
+                              request.productId === item.productId &&
+                              request.variantId === item.variantId &&
+                              request.quantity === item.quantity,
+                          )
+                          .sort(
+                            (a, b) =>
+                              new Date(b.createdAt).getTime() -
+                              new Date(a.createdAt).getTime(),
+                          );
+
+                        const availableApproval = relatedRequests.find(
+                          (request) =>
+                            request.status === "approved" && !request.usedAt,
+                        );
+
+                        return (
+                          <View style={styles.bargainingArea}>
+                            {item.approvedRequest ? (
+                              <View style={styles.appliedApproval}>
+                                <CheckCircle2
+                                  size={14}
+                                  color={colors.success}
+                                />
+                                <View style={{ flex: 1 }}>
+                                  <Text style={styles.appliedApprovalText}>
+                                    Approved price applied:{" "}
+                                    {formatPrice(item.unitPrice)}
+                                  </Text>
+                                  <Text style={styles.appliedApprovalHint}>
+                                    Regular price:{" "}
+                                    {formatPrice(item.originalUnitPrice)}
+                                  </Text>
+                                </View>
+                                <Pressable
+                                  onPress={() =>
+                                    setCart((previous) =>
+                                      previous.map((entry) =>
+                                        entry.productId === item.productId &&
+                                        entry.variantId === item.variantId
+                                          ? {
+                                              ...entry,
+                                              bargainingRequestId: undefined,
+                                            }
+                                          : entry,
+                                      ),
+                                    )
+                                  }
+                                >
+                                  <Text style={styles.clearApprovalText}>
+                                    Remove
+                                  </Text>
+                                </Pressable>
+                              </View>
+                            ) : availableApproval ? (
+                              <Pressable
+                                onPress={() =>
+                                  applyApprovedPrice(availableApproval._id)
+                                }
+                                style={styles.applyApprovalButton}
+                              >
+                                <CheckCircle2
+                                  size={14}
+                                  color={colors.success}
+                                />
+                                <Text style={styles.applyApprovalText}>
+                                  Apply approved price:{" "}
+                                  {formatPrice(
+                                    availableApproval.requestedUnitPrice,
+                                  )}
+                                </Text>
+                              </Pressable>
+                            ) : (
+                              <Pressable
+                                onPress={() =>
+                                  openBargainingForm({
+                                    productId: item.productId,
+                                    variantId: item.variantId,
+                                    quantity: item.quantity,
+                                  })
+                                }
+                                style={styles.requestBargainingButton}
+                              >
+                                <Text style={styles.requestBargainingText}>
+                                  Request lower price
+                                </Text>
+                              </Pressable>
+                            )}
+
+                            {relatedRequests.slice(0, 2).map((request) => (
+                              <View
+                                key={request._id}
+                                style={styles.requestStatusRow}
+                              >
+                                <Text style={styles.requestStatusLabel}>
+                                  Bargaining request
+                                </Text>
+                                <Text
+                                  style={[
+                                    styles.requestStatusValue,
+                                    request.status === "approved" && {
+                                      color: colors.success,
+                                    },
+                                    request.status === "rejected" && {
+                                      color: colors.danger,
+                                    },
+                                  ]}
+                                >
+                                  {request.status.toUpperCase()}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        );
+                      })()}
                     </View>
                   ))}
                 </View>
@@ -707,6 +948,116 @@ export default function SalesScreen() {
           <Text style={styles.footerCaption}>GARMENT INVENTORY</Text>
         </View>
       </ScrollView>
+      <Modal
+        visible={!!selectedBargainingItem}
+        transparent
+        animationType="fade"
+        onRequestClose={closeBargainingForm}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.bargainingModal}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalKicker}>ADMIN APPROVAL REQUIRED</Text>
+                <Text style={styles.modalTitle}>Request lower price</Text>
+              </View>
+
+              <Pressable
+                onPress={closeBargainingForm}
+                disabled={submittingBargaining}
+                style={styles.modalClose}
+              >
+                <X size={19} color={colors.text} />
+              </Pressable>
+            </View>
+
+            {selectedBargainingItem &&
+              (() => {
+                const product = products.find(
+                  (entry) => entry.id === selectedBargainingItem.productId,
+                );
+
+                const variant = product?.variants.find(
+                  (entry) => entry.id === selectedBargainingItem.variantId,
+                );
+
+                if (!product || !variant) return null;
+
+                return (
+                  <>
+                    <View style={styles.modalProduct}>
+                      <Text style={styles.modalProductName}>
+                        {product.name}
+                      </Text>
+                      <Text style={styles.modalProductDetails}>
+                        Size {variant.size} · {variant.color} ·{" "}
+                        {selectedBargainingItem.quantity} pieces
+                      </Text>
+                      <Text style={styles.modalRegularPrice}>
+                        Regular price: {formatPrice(product.price)}
+                      </Text>
+                    </View>
+
+                    <Text style={styles.modalFieldLabel}>
+                      CUSTOMER'S REQUESTED PRICE PER PIECE
+                    </Text>
+                    <TextInput
+                      value={requestedPrice}
+                      onChangeText={setRequestedPrice}
+                      placeholder="Enter requested price"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="decimal-pad"
+                      style={styles.modalInput}
+                    />
+
+                    <Text style={styles.modalFieldLabel}>
+                      REASON FOR BARGAINING
+                    </Text>
+                    <TextInput
+                      value={bargainingReason}
+                      onChangeText={setBargainingReason}
+                      placeholder="Enter customer's reason"
+                      placeholderTextColor={colors.textMuted}
+                      multiline
+                      maxLength={300}
+                      style={[styles.modalInput, styles.modalReasonInput]}
+                    />
+
+                    <Text style={styles.modalHint}>
+                      The normal product price will remain unchanged. The
+                      requested price can only be used after admin approval.
+                    </Text>
+
+                    <View style={styles.modalActions}>
+                      <Pressable
+                        onPress={closeBargainingForm}
+                        disabled={submittingBargaining}
+                        style={styles.modalCancelButton}
+                      >
+                        <Text style={styles.modalCancelText}>Cancel</Text>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={submitBargainingRequest}
+                        disabled={submittingBargaining}
+                        style={[
+                          styles.modalSubmitButton,
+                          submittingBargaining && { opacity: 0.6 },
+                        ]}
+                      >
+                        <Text style={styles.modalSubmitText}>
+                          {submittingBargaining
+                            ? "Submitting..."
+                            : "Submit request"}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </>
+                );
+              })()}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1411,6 +1762,193 @@ function createStyles(colors: ThemeColors, isWide: boolean) {
       fontSize: 8,
       fontWeight: "700",
       letterSpacing: 0.8,
+    },
+    bargainingArea: {
+      marginTop: 10,
+      marginLeft: 26,
+      gap: 8,
+    },
+    requestBargainingButton: {
+      alignSelf: "flex-start",
+      paddingVertical: 7,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      backgroundColor: colors.accentBackground,
+    },
+    requestBargainingText: {
+      color: colors.primary,
+      fontSize: 9,
+      fontWeight: "800",
+    },
+    applyApprovalButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      alignSelf: "flex-start",
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      backgroundColor: colors.successBackground,
+    },
+    applyApprovalText: {
+      color: colors.success,
+      fontSize: 9,
+      fontWeight: "800",
+    },
+    appliedApproval: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      padding: 9,
+      borderRadius: 9,
+      backgroundColor: colors.successBackground,
+    },
+    appliedApprovalText: {
+      color: colors.success,
+      fontSize: 9,
+      fontWeight: "800",
+    },
+    appliedApprovalHint: {
+      color: colors.textSecondary,
+      fontSize: 8,
+      marginTop: 3,
+    },
+    clearApprovalText: {
+      color: colors.danger,
+      fontSize: 9,
+      fontWeight: "700",
+    },
+    requestStatusRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    requestStatusLabel: {
+      color: colors.textMuted,
+      fontSize: 8,
+    },
+    requestStatusValue: {
+      color: colors.warning,
+      fontSize: 8,
+      fontWeight: "800",
+    },
+    modalOverlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 18,
+      backgroundColor: "#00000080",
+    },
+    bargainingModal: {
+      width: "100%",
+      maxWidth: 440,
+      padding: 20,
+      borderRadius: 18,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    modalHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 18,
+    },
+    modalKicker: {
+      color: colors.primary,
+      fontSize: 8,
+      fontWeight: "800",
+      letterSpacing: 1,
+    },
+    modalTitle: {
+      color: colors.text,
+      fontSize: 20,
+      fontWeight: "800",
+      marginTop: 5,
+    },
+    modalClose: {
+      padding: 7,
+      borderRadius: 9,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    modalProduct: {
+      padding: 12,
+      borderRadius: 11,
+      backgroundColor: colors.surfaceSecondary,
+      marginBottom: 17,
+    },
+    modalProductName: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: "800",
+    },
+    modalProductDetails: {
+      color: colors.textSecondary,
+      fontSize: 10,
+      marginTop: 5,
+    },
+    modalRegularPrice: {
+      color: colors.primary,
+      fontSize: 10,
+      fontWeight: "800",
+      marginTop: 7,
+    },
+    modalFieldLabel: {
+      color: colors.textSecondary,
+      fontSize: 8,
+      fontWeight: "800",
+      letterSpacing: 0.8,
+      marginBottom: 7,
+      marginTop: 10,
+    },
+    modalInput: {
+      minHeight: 44,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 10,
+      color: colors.text,
+      backgroundColor: colors.background,
+      fontSize: 12,
+    },
+    modalReasonInput: {
+      minHeight: 85,
+      textAlignVertical: "top",
+    },
+    modalHint: {
+      color: colors.textMuted,
+      fontSize: 9,
+      lineHeight: 15,
+      marginTop: 12,
+    },
+    modalActions: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      gap: 9,
+      marginTop: 18,
+    },
+    modalCancelButton: {
+      paddingHorizontal: 15,
+      paddingVertical: 11,
+      borderRadius: 9,
+      backgroundColor: colors.surfaceSecondary,
+    },
+    modalCancelText: {
+      color: colors.textSecondary,
+      fontSize: 10,
+      fontWeight: "700",
+    },
+    modalSubmitButton: {
+      paddingHorizontal: 16,
+      paddingVertical: 11,
+      borderRadius: 9,
+      backgroundColor: colors.primary,
+    },
+    modalSubmitText: {
+      color: "#FFFFFF",
+      fontSize: 10,
+      fontWeight: "800",
     },
   });
 }

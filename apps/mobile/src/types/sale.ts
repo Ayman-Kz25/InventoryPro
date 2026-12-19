@@ -7,7 +7,14 @@ export type SaleItem = {
   color: string;
   quantity: number;
   unitPrice: number;
+  originalUnitPrice?: number;
   subtotal: number;
+  bargaining?: {
+    requestId: string;
+    requestedBy: string;
+    approvedBy: string;
+    reason: string;
+  };
 };
 
 export type Sale = {
@@ -22,6 +29,7 @@ export type SaleCartItem = {
   productId: number;
   variantId: number;
   quantity: number;
+  bargainingRequestId?: string;
 };
 
 export type RecordSaleResult =

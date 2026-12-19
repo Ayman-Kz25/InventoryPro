@@ -38,9 +38,9 @@ router.get("/employees", getApprovedEmployees);
 router.patch("/employees/:id/role", updateEmployeeRole);
 router.patch("/employees/:id/status", updateEmployeeStatus);
 
-// Bargaining approval management
-router.get("/bargaining-requests", getPendingBargainingRequests);
-router.patch("/bargaining-requests/:id/approve", approveBargainingRequest);
-router.patch("/bargaining-requests/:id/reject", rejectBargainingRequest);
+// Bargaining price approvals
+router.get("/bargaining/pending", getPendingBargainingRequests);
+router.patch("/bargaining/:id/approve", approveBargainingRequest);
+router.patch("/bargaining/:id/reject", rejectBargainingRequest);
 
 export default router;

@@ -27,6 +27,7 @@ type SidebarProps = {
     | "Sales"
     | "Sales History"
     | "Stock History"
+    | "Bargaining Approvals"
     | "Low Stock"
     | "Reports"
     | "Admin Employees"
@@ -67,6 +68,11 @@ export default function Sidebar({ activePage, isWide }: SidebarProps) {
             label: "Registration History",
             route: "/registration-history" as const,
             Icon: ClipboardClock,
+          },
+          {
+            label: "Bargaining Approvals",
+            route: "/bargaining-approvals" as const,
+            Icon: Tag,
           },
         ]
       : navigationItems;

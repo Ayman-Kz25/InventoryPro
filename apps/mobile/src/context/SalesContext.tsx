@@ -1,4 +1,3 @@
-
 import React, {
   createContext,
   useContext,
@@ -18,11 +17,22 @@ import type {
   RecordSaleResult,
 } from "../types/sale";
 
+import type {
+  BargainingRequest,
+  CreateBargainingRequestInput,
+} from "../types/bargaining";
+
 type SalesContextType = {
   sales: Sale[];
   todaySalesTotal: number;
   isLoaded: boolean;
+  bargainingRequests: BargainingRequest[];
+  bargainingLoaded: boolean;
   recordSale: (items: SaleCartItem[]) => Promise<RecordSaleResult>;
+  createBargainingRequest: (
+    input: CreateBargainingRequestInput,
+  ) => Promise<{ success: boolean; error?: string }>;
+  refreshBargainingRequests: () => Promise<void>;
 };
 
 type ApiSale = {
@@ -45,6 +55,17 @@ type SingleSaleResponse = {
   message?: string;
 };
 
+type BargainingResponse = {
+  success: boolean;
+  data: BargainingRequest[];
+};
+
+type SingleBargainingResponse = {
+  success: boolean;
+  data: BargainingRequest;
+  message?: string;
+};
+
 const SalesContext = createContext<SalesContextType | undefined>(undefined);
 
 export function SalesProvider({ children }: { children: ReactNode }) {
@@ -56,6 +77,23 @@ export function SalesProvider({ children }: { children: ReactNode }) {
 
   const [sales, setSales] = useState<Sale[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const [bargainingRequests, setBargainingRequests] = useState<
+    BargainingRequest[]
+  >([]);
+  const [bargainingLoaded, setBargainingLoaded] = useState(false);
+
+  async function refreshBargainingRequests() {
+    try {
+      const response = await apiRequest<BargainingResponse>("/bargaining/my");
+      setBargainingRequests(response.data);
+    } catch (error) {
+      console.error("Failed to load bargaining requests:", error);
+      throw error;
+    } finally {
+      setBargainingLoaded(true);
+    }
+  }
 
   useEffect(() => {
     if (!inventoryLoaded) return;
@@ -78,7 +116,24 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    async function loadBargaining() {
+      try {
+        const response = await apiRequest<BargainingResponse>("/bargaining/my");
+
+        if (active) {
+          setBargainingRequests(response.data);
+        }
+      } catch (error) {
+        console.error("Failed to load bargaining requests:", error);
+      } finally {
+        if (active) {
+          setBargainingLoaded(true);
+        }
+      }
+    }
+
     loadSales();
+    loadBargaining();
 
     return () => {
       active = false;
@@ -89,15 +144,42 @@ export function SalesProvider({ children }: { children: ReactNode }) {
     const today = new Date().toDateString();
 
     return sales
-      .filter(
-        (sale) => new Date(sale.createdAt).toDateString() === today,
-      )
+      .filter((sale) => new Date(sale.createdAt).toDateString() === today)
       .reduce((total, sale) => total + sale.total, 0);
   }, [sales]);
 
-  async function recordSale(
-    items: SaleCartItem[],
-  ): Promise<RecordSaleResult> {
+  async function createBargainingRequest(
+    input: CreateBargainingRequestInput,
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      const response = await apiRequest<SingleBargainingResponse>(
+        "/bargaining",
+        {
+          method: "POST",
+          body: JSON.stringify(input),
+        },
+      );
+
+      setBargainingRequests((previous) => [
+        response.data,
+        ...previous.filter((item) => item._id !== response.data._id),
+      ]);
+
+      return { success: true };
+    } catch (error) {
+      console.error("Failed to submit bargaining request:", error);
+
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Unable to submit bargaining request.",
+      };
+    }
+  }
+
+  async function recordSale(items: SaleCartItem[]): Promise<RecordSaleResult> {
     if (!isLoaded || !inventoryLoaded) {
       return {
         success: false,
@@ -115,10 +197,7 @@ export function SalesProvider({ children }: { children: ReactNode }) {
     const quantities = new Map<string, SaleCartItem>();
 
     for (const item of items) {
-      if (
-        !Number.isInteger(item.quantity) ||
-        item.quantity <= 0
-      ) {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
         return {
           success: false,
           error: "Enter a valid quantity.",
@@ -129,17 +208,22 @@ export function SalesProvider({ children }: { children: ReactNode }) {
       const existing = quantities.get(key);
 
       if (existing) {
+        if (existing.bargainingRequestId !== item.bargainingRequestId) {
+          return {
+            success: false,
+            error:
+              "The same product variant cannot have different bargaining approvals in one order.",
+          };
+        }
+
         existing.quantity += item.quantity;
       } else {
         quantities.set(key, { ...item });
       }
     }
 
-    // Validate against the latest inventory currently loaded.
     for (const item of quantities.values()) {
-      const product = products.find(
-        (product) => product.id === item.productId,
-      );
+      const product = products.find((product) => product.id === item.productId);
 
       const variant = product?.variants.find(
         (variant) => variant.id === item.variantId,
@@ -161,23 +245,19 @@ export function SalesProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      // The backend creates the sale and deducts stock.
-      const response = await apiRequest<SingleSaleResponse>(
-        "/sales",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            items: Array.from(quantities.values()),
-          }),
-        },
-      );
+      const response = await apiRequest<SingleSaleResponse>("/sales", {
+        method: "POST",
+        body: JSON.stringify({
+          items: Array.from(quantities.values()),
+        }),
+      });
 
       const sale = response.data;
 
       setSales((previous) => [sale, ...previous]);
 
-      // Reload inventory to reflect the backend stock deduction.
       await refreshInventory();
+      await refreshBargainingRequests();
 
       return {
         success: true,
@@ -202,7 +282,11 @@ export function SalesProvider({ children }: { children: ReactNode }) {
         sales,
         todaySalesTotal,
         isLoaded,
+        bargainingRequests,
+        bargainingLoaded,
         recordSale,
+        createBargainingRequest,
+        refreshBargainingRequests,
       }}
     >
       {children}

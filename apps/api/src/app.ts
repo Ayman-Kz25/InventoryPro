@@ -8,6 +8,7 @@ import salesRoutes from "./routes/sales.routes";
 import authRoutes from "./routes/auth.routes";
 import adminRoutes from "./routes/admin.routes";
 import notificationRoutes from "./routes/notification.routes";
+import bargainingRoutes from "./routes/bargaining.routes";
 
 const app = express();
 
@@ -28,5 +29,6 @@ app.use("/api/stock-movements", stockMovementRoutes);
 app.use("/api/sales", salesRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/bargaining", bargainingRoutes);
 
 export default app;

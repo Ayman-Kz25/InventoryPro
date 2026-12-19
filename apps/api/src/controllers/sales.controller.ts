@@ -1,12 +1,16 @@
 import { Request, Response } from "express";
+import mongoose from "mongoose";
+
 import Product from "../models/Product";
 import Sale from "../models/Sale";
 import StockMovement from "../models/StockMovement";
+import BargainingRequest from "../models/BargainingRequest";
 
 type CartItem = {
   productId: number;
   variantId: number;
   quantity: number;
+  bargainingRequestId?: string;
 };
 
 type StockChange = {
@@ -73,7 +77,10 @@ export async function getSaleById(req: Request, res: Response) {
 
 export async function createSale(req: Request, res: Response) {
   const stockChanges: StockChange[] = [];
+  const reservedRequestIds: string[] = [];
+
   let createdSaleId: number | null = null;
+  let reservationSaleId: number | null = null;
   let movementIds: unknown[] = [];
 
   try {
@@ -100,10 +107,14 @@ export async function createSale(req: Request, res: Response) {
 
     for (const item of rawItems) {
       if (
+        !item ||
         !Number.isInteger(item.productId) ||
         !Number.isInteger(item.variantId) ||
         !Number.isInteger(item.quantity) ||
-        item.quantity <= 0
+        item.quantity <= 0 ||
+        (item.bargainingRequestId !== undefined &&
+          (typeof item.bargainingRequestId !== "string" ||
+            !mongoose.isValidObjectId(item.bargainingRequestId)))
       ) {
         res.status(400).json({
           success: false,
@@ -116,17 +127,45 @@ export async function createSale(req: Request, res: Response) {
       const existing = quantities.get(key);
 
       if (existing) {
+        if (existing.bargainingRequestId !== item.bargainingRequestId) {
+          res.status(400).json({
+            success: false,
+            message:
+              "A product variant cannot use multiple bargaining requests in one sale.",
+          });
+          return;
+        }
+
         existing.quantity += item.quantity;
       } else {
-        quantities.set(key, { ...item });
+        quantities.set(key, {
+          productId: item.productId,
+          variantId: item.variantId,
+          quantity: item.quantity,
+          bargainingRequestId: item.bargainingRequestId,
+        });
       }
     }
 
     const cartItems = Array.from(quantities.values());
+
+    // One bargaining approval cannot be attached to multiple cart lines.
+    const requestIds = cartItems
+      .map((item) => item.bargainingRequestId)
+      .filter((id): id is string => Boolean(id));
+
+    if (new Set(requestIds).size !== requestIds.length) {
+      res.status(400).json({
+        success: false,
+        message: "Each bargaining approval can only be used once per sale.",
+      });
+      return;
+    }
+
     const saleItems = [];
     let total = 0;
 
-    // Verify products and calculate prices from the database.
+    // Verify products, stock, and approved bargaining requests.
     for (const item of cartItems) {
       const product = await Product.findOne({ id: item.productId });
 
@@ -160,7 +199,60 @@ export async function createSale(req: Request, res: Response) {
         return;
       }
 
-      const subtotal = product.price * item.quantity;
+      let unitPrice = product.price;
+      let bargaining:
+        | {
+            requestId: mongoose.Types.ObjectId;
+            requestedBy: mongoose.Types.ObjectId;
+            approvedBy: mongoose.Types.ObjectId;
+            reason: string;
+          }
+        | undefined;
+
+      if (item.bargainingRequestId) {
+        const request = await BargainingRequest.findOne({
+          _id: item.bargainingRequestId,
+          productId: product.id,
+          variantId: variant.id,
+          quantity: item.quantity,
+          requestedBy: req.authUser.id,
+          status: "approved",
+          usedAt: null,
+        });
+
+        if (!request) {
+          res.status(400).json({
+            success: false,
+            message:
+              "Bargaining approval is invalid, already used, or does not match this sale.",
+          });
+          return;
+        }
+
+        if (
+          request.originalUnitPrice !== product.price ||
+          request.requestedUnitPrice >= product.price ||
+          !request.reviewedBy
+        ) {
+          res.status(400).json({
+            success: false,
+            message:
+              "The approved bargaining price is no longer valid. Please request approval again.",
+          });
+          return;
+        }
+
+        unitPrice = request.requestedUnitPrice;
+
+        bargaining = {
+          requestId: request._id,
+          requestedBy: request.requestedBy,
+          approvedBy: request.reviewedBy,
+          reason: request.reason,
+        };
+      }
+
+      const subtotal = unitPrice * item.quantity;
       total += subtotal;
 
       saleItems.push({
@@ -171,9 +263,47 @@ export async function createSale(req: Request, res: Response) {
         size: variant.size,
         color: variant.color,
         quantity: item.quantity,
-        unitPrice: product.price,
+        unitPrice,
+        ...(bargaining
+          ? {
+              originalUnitPrice: product.price,
+              bargaining,
+            }
+          : {}),
         subtotal,
       });
+    }
+
+    const saleId = Date.now();
+    reservationSaleId = saleId;
+
+    const invoiceNumber = `INV-${saleId}`;
+
+    // Atomically reserve every approved request for this sale.
+    for (const requestId of requestIds) {
+      const reserved = await BargainingRequest.findOneAndUpdate(
+        {
+          _id: requestId,
+          status: "approved",
+          usedAt: null,
+          requestedBy: req.authUser.id,
+        },
+        {
+          $set: {
+            usedAt: new Date(),
+            saleId,
+          },
+        },
+        { new: true },
+      );
+
+      if (!reserved) {
+        throw new Error(
+          "A bargaining approval was used or changed before checkout. Please refresh and try again.",
+        );
+      }
+
+      reservedRequestIds.push(requestId);
     }
 
     // Deduct stock with a quantity condition to prevent negative stock.
@@ -205,9 +335,6 @@ export async function createSale(req: Request, res: Response) {
       stockChanges.push(item);
     }
 
-    const saleId = Date.now();
-    const invoiceNumber = `INV-${saleId}`;
-
     const sale = await Sale.create({
       id: saleId,
       invoiceNumber,
@@ -231,7 +358,7 @@ export async function createSale(req: Request, res: Response) {
       reason: `Sale ${invoiceNumber}`,
     }));
 
-    // Record the actual before and after quantities for each sale item.
+    // Record actual before and after stock quantities.
     for (let i = 0; i < movements.length; i++) {
       const item = saleItems[i];
       const product = await Product.findOne({ id: item.productId });
@@ -256,7 +383,7 @@ export async function createSale(req: Request, res: Response) {
       data: sale,
     });
   } catch (error: unknown) {
-    // Compensate for partial failures so stock is restored.
+    // Remove any partial sale records and stock movements.
     if (movementIds.length > 0) {
       await StockMovement.deleteMany({ _id: { $in: movementIds } });
     }
@@ -265,6 +392,7 @@ export async function createSale(req: Request, res: Response) {
       await Sale.deleteOne({ id: createdSaleId });
     }
 
+    // Restore stock if checkout failed.
     for (const change of stockChanges.reverse()) {
       await Product.updateOne(
         {
@@ -274,6 +402,22 @@ export async function createSale(req: Request, res: Response) {
         {
           $inc: {
             "variants.$.quantity": change.quantity,
+          },
+        },
+      );
+    }
+
+    // Release reserved bargaining approvals if the sale failed.
+    if (reservedRequestIds.length > 0) {
+      await BargainingRequest.updateMany(
+        {
+          _id: { $in: reservedRequestIds },
+          saleId: reservationSaleId ?? -1,
+        },
+        {
+          $set: {
+            usedAt: null,
+            saleId: null,
           },
         },
       );

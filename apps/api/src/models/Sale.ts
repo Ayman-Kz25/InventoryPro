@@ -9,7 +9,14 @@ export interface ISaleItem {
   color: string;
   quantity: number;
   unitPrice: number;
+  originalUnitPrice?: number;
   subtotal: number;
+  bargaining?: {
+    requestId: mongoose.Types.ObjectId;
+    requestedBy: mongoose.Types.ObjectId;
+    approvedBy: mongoose.Types.ObjectId;
+    reason: string;
+  };
 }
 
 export interface ISale extends Document {
@@ -22,6 +29,31 @@ export interface ISale extends Document {
   updatedAt: Date;
 }
 
+const BargainingSaleSchema = new Schema(
+  {
+    requestId: {
+      type: Schema.Types.ObjectId,
+      ref: "BargainingRequest",
+      required: true,
+    },
+    requestedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    approvedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    reason: {
+      type: String,
+      required: true,
+    },
+  },
+  { _id: false },
+);
+
 const SaleItemSchema = new Schema<ISaleItem>(
   {
     id: { type: Number, required: true },
@@ -32,7 +64,12 @@ const SaleItemSchema = new Schema<ISaleItem>(
     color: { type: String, required: true },
     quantity: { type: Number, required: true, min: 1 },
     unitPrice: { type: Number, required: true, min: 0 },
+    originalUnitPrice: { type: Number, min: 0 },
     subtotal: { type: Number, required: true, min: 0 },
+    bargaining: {
+      type: BargainingSaleSchema,
+      required: false,
+    },
   },
   { _id: false },
 );
